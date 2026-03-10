@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Study"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<title>Study</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: #2a2a38;
+    --text: #f0f0f8;
+    --muted: #6b6b88;
+    --dim: #3a3a52;
+    --econ: #00e5a0;
+    --econ-dim: #00e5a015;
+    --econ-mid: #00e5a030;
+    --cf: #ff6b35;
+    --cf-dim: #ff6b3515;
+    --cf-mid: #ff6b3530;
+    --gib: #a78bfa;
+    --gib-dim: #a78bfa15;
+    --gib-mid: #a78bfa30;
+    --opt: #f59e0b;
+    --opt-dim: #f59e0b15;
+    --opt-mid: #f59e0b30;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; background:var(--bg); color:var(--text); font-family:'Barlow',sans-serif; font-weight:300; overflow:hidden; }
+  #app { display:flex; flex-direction:column; height:100vh; height:100dvh; padding-top:var(--safe-top); padding-bottom:var(--safe-bottom); }
+
+  /* TOPBAR */
+  .topbar { display:flex; align-items:center; justify-content:space-between; padding:14px 20px 10px; flex-shrink:0; border-bottom:1px solid var(--border); }
+  .logo { font-family:'Barlow Condensed',sans-serif; font-weight:900; font-size:1.5rem; letter-spacing:0.08em; color:var(--text); }
+  .logo span { color:var(--econ); }
+  .back-link { font-family:'Barlow Condensed',sans-serif; font-size:0.68rem; font-weight:700; letter-spacing:0.1em; color:var(--muted); text-decoration:none; padding:4px 10px; border:1px solid var(--border); border-radius:100px; margin-left:10px; }
+  .progress-pill { font-family:'Barlow Condensed',sans-serif; font-size:0.8rem; font-weight:600; letter-spacing:0.12em; color:var(--muted); background:var(--surface2); border:1px solid var(--border); border-radius:100px; padding:4px 12px; }
+  .progress-pill b { color:var(--text); font-weight:700; }
+
+  /* TABS */
+  .phase-tabs { display:flex; gap:6px; padding:12px 16px; overflow-x:auto; flex-shrink:0; scrollbar-width:none; }
+  .phase-tabs::-webkit-scrollbar { display:none; }
+  .phase-tab { font-family:'Barlow Condensed',sans-serif; font-size:0.7rem; font-weight:700; letter-spacing:0.14em; text-transform:uppercase; white-space:nowrap; padding:6px 14px; border-radius:100px; border:1px solid var(--border); background:transparent; color:var(--muted); cursor:pointer; transition:all 0.2s; }
+  .phase-tab.active-econ { background:var(--econ-mid); border-color:var(--econ); color:var(--econ); }
+  .phase-tab.active-cf   { background:var(--cf-mid);   border-color:var(--cf);   color:var(--cf); }
+  .phase-tab.active-gib  { background:var(--gib-mid);  border-color:var(--gib);  color:var(--gib); }
+  .phase-tab.active-opt  { background:var(--opt-mid);  border-color:var(--opt);  color:var(--opt); }
+
+  /* SCROLL */
+  .scroll-area { flex:1; overflow-y:auto; overflow-x:hidden; scrollbar-width:none; padding:8px 16px 24px; scroll-behavior:smooth; }
+  .scroll-area::-webkit-scrollbar { display:none; }
+
+  /* COUNTDOWN */
+  .countdown-strip { display:flex; gap:8px; padding:4px 0 12px; overflow-x:auto; scrollbar-width:none; }
+  .countdown-strip::-webkit-scrollbar { display:none; }
+  .exam-chip { flex-shrink:0; display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 14px; border-radius:12px; border:1px solid var(--border); background:var(--surface); min-width:72px; }
+  .exam-chip.must    { border-color:#00e5a025; }
+  .exam-chip.optional{ border-color:#f59e0b25; }
+  .exam-chip.past    { opacity:0.4; }
+  .exam-days { font-family:'Barlow Condensed',sans-serif; font-weight:900; font-size:1.5rem; line-height:1; }
+  .exam-chip.must     .exam-days { color:var(--econ); }
+  .exam-chip.optional .exam-days { color:var(--opt); }
+  .exam-chip.past     .exam-days { color:var(--dim); }
+  .exam-name  { font-family:'Barlow Condensed',sans-serif; font-size:0.62rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); text-align:center; }
+  .exam-date-s{ font-size:0.58rem; color:var(--dim); text-align:center; }
+
+  /* WEEK CARD */
+  .week-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; margin-bottom:12px; overflow:hidden; transition:opacity 0.3s; }
+  .week-card.phase-econ { border-color:#00e5a025; }
+  .week-card.phase-cf   { border-color:#ff6b3525; }
+  .week-card.phase-gib  { border-color:#a78bfa25; }
+  .week-card.phase-opt  { border-color:#f59e0b25; }
+  .week-card.complete-week { opacity:0.55; }
+  .week-header { display:flex; align-items:center; justify-content:space-between; padding:14px 16px 10px; cursor:pointer; user-select:none; }
+  .week-label-row { display:flex; align-items:baseline; gap:10px; }
+  .week-num { font-family:'Barlow Condensed',sans-serif; font-size:2rem; font-weight:900; line-height:1; }
+  .phase-econ .week-num { color:#00e5a040; }
+  .phase-cf   .week-num { color:#ff6b3540; }
+  .phase-gib  .week-num { color:#a78bfa40; }
+  .phase-opt  .week-num { color:#f59e0b40; }
+  .week-meta { display:flex; flex-direction:column; gap:2px; }
+  .week-title { font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:700; letter-spacing:0.06em; color:var(--text); text-transform:uppercase; }
+  .week-dates { font-size:0.72rem; color:var(--muted); font-weight:300; letter-spacing:0.04em; }
+  .week-right { display:flex; align-items:center; gap:10px; }
+  .week-progress-ring { position:relative; width:36px; height:36px; flex-shrink:0; }
+  .week-progress-ring svg { transform:rotate(-90deg); width:36px; height:36px; }
+  .ring-bg   { stroke:var(--border); stroke-width:3; fill:none; }
+  .ring-fill { stroke-width:3; fill:none; stroke-linecap:round; transition:stroke-dashoffset 0.5s ease; }
+  .phase-econ .ring-fill { stroke:var(--econ); }
+  .phase-cf   .ring-fill { stroke:var(--cf); }
+  .phase-gib  .ring-fill { stroke:var(--gib); }
+  .phase-opt  .ring-fill { stroke:var(--opt); }
+  .ring-count { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Barlow Condensed',sans-serif; font-size:0.65rem; font-weight:800; color:var(--text); }
+  .chevron { color:var(--dim); font-size:1rem; transition:transform 0.3s; }
+  .week-card.open .chevron { transform:rotate(180deg); }
+
+  /* SESSIONS */
+  .sessions { display:none; padding:0 12px 12px; gap:6px; flex-direction:column; border-top:1px solid var(--border); padding-top:10px; }
+  .week-card.open .sessions { display:flex; }
+  .day-label { font-family:'Barlow Condensed',sans-serif; font-size:0.65rem; font-weight:800; letter-spacing:0.16em; text-transform:uppercase; color:var(--dim); padding:8px 4px 2px; }
+
+  .session-item { display:flex; align-items:flex-start; gap:12px; padding:12px; border-radius:12px; border:1px solid transparent; background:var(--surface2); cursor:pointer; transition:all 0.2s; position:relative; overflow:hidden; }
+  .session-item::before { content:''; position:absolute; left:0; top:0; bottom:0; width:3px; border-radius:3px 0 0 3px; opacity:0; transition:opacity 0.2s; }
+  .phase-econ .session-item::before { background:var(--econ); }
+  .phase-cf   .session-item::before { background:var(--cf); }
+  .phase-gib  .session-item::before { background:var(--gib); }
+  .phase-opt  .session-item::before { background:var(--opt); }
+  .session-item.done { opacity:0.45; }
+  .session-item.done::before { opacity:1; }
+  .phase-econ .session-item.exam-day { border-color:var(--econ); background:var(--econ-dim); }
+  .phase-cf   .session-item.exam-day { border-color:var(--cf);   background:var(--cf-dim); }
+  .phase-gib  .session-item.exam-day { border-color:var(--gib);  background:var(--gib-dim); }
+  .phase-opt  .session-item.exam-day { border-color:var(--opt);  background:var(--opt-dim); }
+
+  .check-btn { width:24px; height:24px; border-radius:50%; border:2px solid var(--dim); background:transparent; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; margin-top:2px; }
+  .phase-econ .check-btn:hover { border-color:var(--econ); }
+  .phase-cf   .check-btn:hover { border-color:var(--cf); }
+  .phase-gib  .check-btn:hover { border-color:var(--gib); }
+  .phase-opt  .check-btn:hover { border-color:var(--opt); }
+  .session-item.done .check-btn { border-color:transparent; }
+  .phase-econ .session-item.done .check-btn { background:var(--econ); }
+  .phase-cf   .session-item.done .check-btn { background:var(--cf); }
+  .phase-gib  .session-item.done .check-btn { background:var(--gib); }
+  .phase-opt  .session-item.done .check-btn { background:var(--opt); }
+  .checkmark { display:none; color:#000; font-size:0.75rem; font-weight:800; }
+  .session-item.done .checkmark { display:block; }
+
+  .session-text { flex:1; min-width:0; }
+  .session-top { display:flex; align-items:center; gap:6px; margin-bottom:4px; flex-wrap:wrap; }
+  .course-tag { font-family:'Barlow Condensed',sans-serif; font-size:0.6rem; font-weight:800; letter-spacing:0.14em; text-transform:uppercase; padding:2px 8px; border-radius:100px; flex-shrink:0; }
+  .tag-econ  { background:var(--econ-mid); color:var(--econ); }
+  .tag-cf    { background:var(--cf-mid);   color:var(--cf); }
+  .tag-gib   { background:var(--gib-mid);  color:var(--gib); }
+  .tag-pf    { background:var(--opt-mid);  color:var(--opt); }
+  .tag-micro { background:var(--opt-mid);  color:var(--opt); }
+  .tag-exam  { background:#ff000020; color:#ff8080; }
+  .session-time { font-size:0.68rem; color:var(--dim); font-weight:400; margin-left:auto; white-space:nowrap; flex-shrink:0; }
+  .session-label { font-family:'Barlow Condensed',sans-serif; font-size:0.78rem; font-weight:700; letter-spacing:0.08em; color:var(--muted); margin-bottom:3px; }
+  .session-desc { font-size:0.85rem; color:var(--text); line-height:1.45; font-weight:300; }
+  .session-item.done .session-desc { text-decoration:line-through; color:var(--muted); }
+
+  .week-tip { margin-top:6px; padding:10px 12px; border-radius:10px; font-size:0.78rem; line-height:1.5; font-style:italic; color:var(--muted); background:transparent; border:1px dashed var(--border); }
+
+  /* PHASE HEADER */
+  .phase-section-header { padding:20px 0 10px; display:flex; align-items:center; gap:10px; }
+  .phase-pill { font-family:'Barlow Condensed',sans-serif; font-size:0.65rem; font-weight:800; letter-spacing:0.18em; text-transform:uppercase; padding:4px 12px; border-radius:100px; }
+  .ph-econ { background:var(--econ-mid); color:var(--econ); }
+  .ph-cf   { background:var(--cf-mid);   color:var(--cf); }
+  .ph-gib  { background:var(--gib-mid);  color:var(--gib); }
+  .ph-opt  { background:var(--opt-mid);  color:var(--opt); }
+  .phase-name { font-family:'Barlow Condensed',sans-serif; font-size:1rem; font-weight:700; letter-spacing:0.06em; color:var(--muted); text-transform:uppercase; }
+
+  /* STATS BAR */
+  .stats-bar { display:flex; justify-content:space-around; padding:10px 16px 12px; border-top:1px solid var(--border); background:var(--surface); flex-shrink:0; }
+  .stat { display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .stat-val { font-family:'Barlow Condensed',sans-serif; font-size:1.4rem; font-weight:900; line-height:1; }
+  .stat-val.econ-c { color:var(--econ); }
+  .stat-val.cf-c   { color:var(--cf); }
+  .stat-val.gib-c  { color:var(--gib); }
+  .stat-lbl { font-size:0.62rem; font-weight:400; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); }
+  .stat-divider { width:1px; background:var(--border); align-self:stretch; }
+
+  /* TOAST */
+  #toast { position:fixed; bottom:calc(80px + var(--safe-bottom)); left:50%; transform:translateX(-50%) translateY(20px); background:var(--surface2); border:1px solid var(--border); border-radius:100px; padding:8px 20px; font-size:0.8rem; font-family:'Barlow Condensed',sans-serif; font-weight:600; letter-spacing:0.08em; color:var(--text); opacity:0; pointer-events:none; transition:all 0.3s; white-space:nowrap; z-index:100; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="logo">STUDY<span>.</span><a class="back-link" href="index.html">← TRAIN</a></div>
+    <div class="progress-pill"><b id="done-count">0</b> / <b id="total-count">0</b> done</div>
+  </div>
+  <div class="phase-tabs">
+    <button class="phase-tab active-econ" data-phase="econ" onclick="scrollToPhase('econ')">📊 Econometrics</button>
+    <button class="phase-tab" data-phase="cf"  onclick="scrollToPhase('cf')">💼 Corp Finance</button>
+    <button class="phase-tab" data-phase="gib" onclick="scrollToPhase('gib')">🌍 GIB</button>
+    <button class="phase-tab" data-phase="opt" onclick="scrollToPhase('opt')">🔁 Resits</button>
+  </div>
+  <div class="scroll-area" id="scroll-area"></div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val econ-c" id="stat-econ">0%</div><div class="stat-lbl">Econometrics</div></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><div class="stat-val cf-c" id="stat-cf">0%</div><div class="stat-lbl">Corp Finance</div></div>
+    <div class="stat-divider"></div>
+    <div class="stat"><div class="stat-val gib-c" id="stat-gib">0%</div><div class="stat-lbl">GIB</div></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+const EXAMS = [
+  {label:'Econometrics', date:'2026-03-23', must:true},
+  {label:'Corp Finance',  date:'2026-03-25', must:true},
+  {label:'GIB',           date:'2026-03-31', must:true},
+  {label:'PF Resit',      date:'2026-04-07', must:false},
+  {label:'Micro IO',      date:'2026-04-09', must:false},
+];
+
+const PLAN = [
+  { phase:'econ', pill:'ph-econ', label:'📊 ECONOMETRICS', name:'Econometrics',
+    weeks:[
+      { wk:'E1', title:'Wk 1–3 Review', dates:'Tue 10 – Sat 14 Mar',
+        tip:'Wk 1–3 you already have a base — review, don\'t re-learn. Focus on log interpretation and full t-test steps; they appear in the open questions every year.',
+        days:[
+          { label:'Tue 10 Mar', items:[
+            {id:'e1a',tag:'econ',time:'17:00–19:00',lbl:'Wk 1 — Simple Regression',desc:'OLS mechanics, log interpretation, coefficient meaning. Re-read lecture slides + do 3 practice MC. (Ch 1–2)',exam:false},
+          ]},
+          { label:'Thu 12 Mar', items:[
+            {id:'e1b',tag:'econ',time:'16:30–18:00',lbl:'Wk 2 — Multiple Regression',desc:'Omitted variable bias, R² vs adjusted R², multicollinearity. Redo any tutorial questions you got wrong. (Ch 3, 6-3)',exam:false},
+          ]},
+          { label:'Sat 14 Mar', items:[
+            {id:'e1c',tag:'econ',time:'09:00–10:30',lbl:'Wk 3 — Statistical Inference',desc:'Full t-test steps (H₀, t-stat, critical value, conclusion), F-test, confidence intervals. (Ch 4)',exam:false},
+            {id:'e1d',tag:'econ',time:'11:00–13:00',lbl:'Wk 4 — Dummies & Heteroskedasticity',desc:'FROM SCRATCH: dummy variables, interaction terms, LPM interpretation, robust standard errors. (Ch 7, 8-1, 8-3)',exam:false},
+          ]},
+        ]
+      },
+      { wk:'E2', title:'Wk 5–7 From Scratch', dates:'Sun 15 – Tue 17 Mar',
+        tip:'Endogeneity & IV is the hardest topic and almost always in the open questions. Practise writing the full argument: why endogeneity → what instrument → relevance & exogeneity conditions → 2SLS steps.',
+        days:[
+          { label:'Sun 15 Mar', items:[
+            {id:'e2a',tag:'econ',time:'09:00–11:30',lbl:'Wk 5 — Endogeneity & IV',desc:'FROM SCRATCH: sources of endogeneity, instrument conditions (relevance + exogeneity), 2SLS steps. (Ch 5-1, 15-1 to 15-5)',exam:false},
+          ]},
+          { label:'Mon 16 Mar', items:[
+            {id:'e2b',tag:'econ',time:'09:00–11:30',lbl:'Wk 6 — Panel Data & FE',desc:'FROM SCRATCH: within estimator, cov(u_it,u_is)=0 meaning, DiD setup and interpretation. (Ch 13-1 to 14-1)',exam:false},
+          ]},
+          { label:'Tue 17 Mar', items:[
+            {id:'e2c',tag:'econ',time:'09:00–11:00',lbl:'Wk 7 — Time Series',desc:'FROM SCRATCH: static vs dynamic model, distributed lag, impact propensity vs long-run propensity. (Ch 10-1 to 11-3)',exam:false},
+          ]},
+        ]
+      },
+      { wk:'E3', title:'Past Exam + Gap Fix', dates:'Wed 18 – Sat 21 Mar',
+        tip:'Do the timed past exam BEFORE deciding what to fix — you need honest data, not your own estimate of your gaps. Be brutal when marking yourself.',
+        days:[
+          { label:'Wed 18 Mar', items:[
+            {id:'e3a',tag:'econ',time:'18:00–20:00',lbl:'Wk 4 Drill — Interaction Terms',desc:'Evening session: redo all interaction term + LPM questions from lecture slides. Easy marks if you know the pattern.',exam:false},
+          ]},
+          { label:'Thu 19 Mar', items:[
+            {id:'e3b',tag:'econ',time:'15:30–17:30',lbl:'TIMED PAST EXAM',desc:'Final_Exam.pdf under full exam conditions — 20 MC + 3 open questions, 120 min, no notes. Mark yourself after.',exam:false},
+          ]},
+          { label:'Fri 20 Mar', items:[
+            {id:'e3c',tag:'econ',time:'09:00–11:30',lbl:'Gap Fix',desc:'Fix every wrong answer from past exam. Focus on wk 4 dummies and wk 5 2SLS — redo each from scratch without looking at answer first.',exam:false},
+          ]},
+          { label:'Sat 21 Mar', items:[
+            {id:'e3d',tag:'econ',time:'09:00–11:30',lbl:'1-Page Summary Cards',desc:'One card per week (wk 1–7): key formula, key concept, typical exam trap. Stick them on the wall.',exam:false},
+          ]},
+        ]
+      },
+      { wk:'E4', title:'Final Review + Exam', dates:'Sun 22 – Mon 23 Mar',
+        tip:'Night before: summary cards only, stop at 21:00, 8 hours sleep. Open questions reward structured thinking — cramming at midnight does the opposite.',
+        days:[
+          { label:'Sun 22 Mar', items:[
+            {id:'e4a',tag:'econ',time:'09:00–11:00',lbl:'Summary Cards Only',desc:'Read through your 1-pagers. No new material. Stop at 11:00 and do something relaxing.',exam:false},
+          ]},
+          { label:'Mon 23 Mar', items:[
+            {id:'e4b',tag:'exam',time:'08:30–10:30',lbl:'🎯 ECONOMETRICS EXAM',desc:'Exam Hall 4 · 20 MC + 3 open questions (Stata output) · All Wk 1–7 topics',exam:true},
+          ]},
+        ]
+      },
+    ]
+  },
+
+  { phase:'cf', pill:'ph-cf', label:'💼 CORP FINANCE', name:'Corporate Finance',
+    weeks:[
+      { wk:'CF1', title:'Wk 1–3 From Scratch', dates:'Tue 10 – Sat 14 Mar',
+        tip:'Wk 1 (NPV, cost of capital, Gordon Growth Model) is the foundation for everything else. Shaky on share price calcs? Fix it before Wk 2 capital structure builds on it.',
+        days:[
+          { label:'Tue 10 Mar', items:[
+            {id:'cf1a',tag:'cf',time:'19:00–21:00',lbl:'Wk 1 — AP&CB Recap',desc:'FROM SCRATCH: NPV, Gordon Growth Model, share price, realized return, FCF formula. (Ch 1–13 key formulas only)',exam:false},
+          ]},
+          { label:'Fri 13 Mar', items:[
+            {id:'cf1b',tag:'cf',time:'18:00–20:00',lbl:'Wk 2 — Capital Structure',desc:'FROM SCRATCH: MM theorem (no taxes vs with taxes), WACC formula, levered cost of equity. (Ch 14–16)',exam:false},
+          ]},
+          { label:'Sat 14 Mar', items:[
+            {id:'cf1c',tag:'cf',time:'14:00–16:00',lbl:'Wk 3 — Payout Policy',desc:'FROM SCRATCH: dividends vs share buybacks, signaling argument, book value of equity formula. (Ch 17)',exam:false},
+          ]},
+        ]
+      },
+      { wk:'CF2', title:'Wk 5–6 From Scratch', dates:'Sun 15 – Mon 16 Mar',
+        tip:'Options are the most calculation-heavy topic. Binomial Delta formula and put-call parity appear in Section A every year — drill the numbers until they\'re automatic.',
+        days:[
+          { label:'Sun 15 Mar', items:[
+            {id:'cf2a',tag:'cf',time:'12:30–14:30',lbl:'Wk 5 — Valuation / APV',desc:'FROM SCRATCH: enterprise value, equity value from EV, share price with excess cash, APV approach. (Ch 18–19)',exam:false},
+          ]},
+          { label:'Mon 16 Mar', items:[
+            {id:'cf2b',tag:'cf',time:'12:30–14:30',lbl:'Wk 6 — Options',desc:'FROM SCRATCH: binomial model Delta = (C_u−C_d)/(S_u−S_d), put-call parity, payoff diagrams for all 4 positions. (Ch 20–22)',exam:false},
+          ]},
+        ]
+      },
+      { wk:'CF3', title:'Wk 7 + Practice Exam', dates:'Tue 17 – Fri 20 Mar',
+        tip:'Sections B/C/D (written response, 40 pts) is where most marks are lost. Study the model answers in the past exam file like a script — understand the reasoning structure, not just the numbers.',
+        days:[
+          { label:'Tue 17 Mar', items:[
+            {id:'cf3a',tag:'cf',time:'15:00–17:00',lbl:'🔔 LAST CF LECTURE — ATTEND',desc:'Wk 7: M&A, wrap-up, exam instructions. They always hint at what to focus on and how Section B/C/D will be structured.',exam:false},
+          ]},
+          { label:'Wed 18 Mar', items:[
+            {id:'cf3b',tag:'cf',time:'18:00–20:00',lbl:'Wk 7 — M&A',desc:'FROM SCRATCH: synergy value, NPV of acquisition calc, P/E ratio change post-merger, exchange ratio formula. (Ch 28)',exam:false},
+          ]},
+          { label:'Thu 19 Mar', items:[
+            {id:'cf3c',tag:'cf',time:'18:00–20:00',lbl:'TIMED PRACTICE EXAM',desc:'CSFP_Exam_Questions_20232024.pdf — all sections A, B, C, D timed. Mark yourself using the model answers.',exam:false},
+          ]},
+          { label:'Fri 20 Mar', items:[
+            {id:'cf3d',tag:'cf',time:'12:30–14:30',lbl:'Gap Fix + Written Answers',desc:'Fix all wrong Section A numericals. Then carefully study model answers for B/C/D — understand the argument structure.',exam:false},
+          ]},
+        ]
+      },
+      { wk:'CF4', title:'Final Review + Exam', dates:'Sat 21 – Wed 25 Mar',
+        tip:'⚠️ Wed 25 Mar is your work day at UEF — arrange time off now! The exam is at 11:45. Don\'t leave this until the morning.',
+        days:[
+          { label:'Sat 21 Mar', items:[
+            {id:'cf4a',tag:'cf',time:'16:00–17:00',lbl:'Formula Recap',desc:'Light pass: WACC, levered equity cost, APV, Delta, put-call parity, M&A NPV. One formula each. No new material.',exam:false},
+          ]},
+          { label:'Sun 22 Mar', items:[
+            {id:'cf4b',tag:'cf',time:'14:00–15:30',lbl:'Wk 5–6 Numerical Drill',desc:'3 worked examples: valuation, options Delta, put-call parity. Stop at 15:30.',exam:false},
+          ]},
+          { label:'Mon 23 Mar', items:[
+            {id:'cf4c',tag:'cf',time:'Afternoon',lbl:'Post-Econ — Light CF',desc:'After the Econometrics exam: light review of written response topics only — payout signaling argument + M&A explanation structure.',exam:false},
+          ]},
+          { label:'Tue 24 Mar', items:[
+            {id:'cf4d',tag:'cf',time:'09:00–11:30',lbl:'Final Formula Run',desc:'FCF, enterprise value, Delta formula, M&A NPV, levered equity cost — one worked example each. Stop at 11:30.',exam:false},
+          ]},
+          { label:'Wed 25 Mar', items:[
+            {id:'cf4e',tag:'exam',time:'11:45–13:45',lbl:'🎯 CORPORATE FINANCE EXAM',desc:'Exam Hall 1 · Numerical + written response Sections A–D · ⚠️ ARRANGE TIME OFF WORK',exam:true},
+          ]},
+        ]
+      },
+    ]
+  },
+
+  { phase:'gib', pill:'ph-gib', label:'🌍 GIB', name:'Growth, Institutions & Business',
+    weeks:[
+      { wk:'G1', title:'Wk 1–2', dates:'Fri 13 – Sun 15 Mar',
+        tip:'GIB runs in parallel with Econ and CF so sessions are shorter. Goal per topic: understand the core argument of the lecture + what the article adds as evidence.',
+        days:[
+          { label:'Fri 13 Mar', items:[
+            {id:'g1a',tag:'gib',time:'18:00–19:30',lbl:'Wk 1 — Capital & Growth Accounting',desc:'Ch 1–3: growth decomposition (K, L, TFP), cross-country differences. Banerjee et al. (2021): proximate sources of growth since 1870.',exam:false},
+          ]},
+          { label:'Sun 15 Mar', items:[
+            {id:'g1b',tag:'gib',time:'15:30–17:00',lbl:'Wk 2 — Population & Human Capital',desc:'Ch 4, 6: Malthusian trap, demographic transition, human capital accumulation. Galor (2005): unified growth theory, sections 1,2,4,7.',exam:false},
+          ]},
+        ]
+      },
+      { wk:'G2', title:'Wk 4–5', dates:'Tue 17 – Fri 20 Mar',
+        tip:'Pick your essay topic NOW and commit. You need one clear position sentence ready for the exam. Practise saying it out loud: "I argue that X because Y and Z."',
+        days:[
+          { label:'Tue 17 Mar', items:[
+            {id:'g2a',tag:'gib',time:'18:00–19:30',lbl:'Wk 4 — Productivity & Technology',desc:'Ch 7–9: TFP differences, technology diffusion barriers. Allen (2012): why poor countries don\'t adopt modern technology.',exam:false},
+          ]},
+          { label:'Fri 20 Mar', items:[
+            {id:'g2b',tag:'gib',time:'15:30–17:00',lbl:'Wk 5 — Efficiency & Inequality',desc:'Ch 10, 13: Kuznets curve, pre-industrial inequality. Milanovic et al. (2011): measuring historical inequality.',exam:false},
+          ]},
+        ]
+      },
+      { wk:'G3', title:'Wk 6–7 + Summary Cards', dates:'Sat 21 – Wed 25 Mar',
+        tip:'Wk 6 (institutions) and Wk 7 (geography) are the most debated and most likely essay topics. Know both sides of the institutions vs geography debate cold.',
+        days:[
+          { label:'Sat 21 Mar', items:[
+            {id:'g3a',tag:'gib',time:'15:30–17:00',lbl:'Wk 6 — Institutions & Culture',desc:'Ch 12, 14: formal vs informal institutions, culture. Kersting et al. (2020): Weber revisited — Protestant ethic vs nationalism.',exam:false},
+          ]},
+          { label:'Tue 24 Mar', items:[
+            {id:'g3b',tag:'gib',time:'12:30–14:00',lbl:'Summary Cards — All Weeks',desc:'One card per lecture week (Wk 1–7): topic, key theory, article + main finding. Quick to scan during final review.',exam:false},
+          ]},
+          { label:'Wed 25 Mar', items:[
+            {id:'g3c',tag:'gib',time:'Evening',lbl:'Wk 7 — Geography',desc:'Ch 15–16: geographic barriers, disease burden, natural resources. Acemoglu et al. (2002): reversal of fortune — institutions vs geography.',exam:false},
+          ]},
+        ]
+      },
+      { wk:'G4', title:'Mock Exam + Article Review', dates:'Thu 26 – Fri 27 Mar',
+        tip:'Writing a timed practice essay before the real exam is the single most effective prep move. Structure: clear position (1 sentence) → 3 arguments with article evidence → conclusion.',
+        days:[
+          { label:'Thu 26 Mar', items:[
+            {id:'g4a',tag:'gib',time:'09:00–12:00',lbl:'FULL TIMED MOCK EXAM',desc:'15 MC (25 min strict) + 1 complete essay (45 min strict). Mark yourself honestly. Note which articles you couldn\'t cite from memory.',exam:false},
+            {id:'g4b',tag:'gib',time:'13:00–15:00',lbl:'Article Review — Wk 1–5',desc:'Banerjee, Galor, Allen, Milanovic: for each — research question, method, key finding in 2 sentences max.',exam:false},
+          ]},
+          { label:'Fri 27 Mar', items:[
+            {id:'g4c',tag:'gib',time:'18:00–19:30',lbl:'Article Review — Wk 6–7 + Ch 17',desc:'Kersting + Acemoglu: key arguments for essay use. Quick read of Ch 17 (recap chapter).',exam:false},
+          ]},
+        ]
+      },
+      { wk:'G5', title:'Final Prep + Exam', dates:'Sat 28 – Mon 30 Mar',
+        tip:'Closed book = your essay structure must live in your head. Practise the opening sentence of your chosen topic out loud — it unlocks the rest of the argument.',
+        days:[
+          { label:'Sat 28 Mar', items:[
+            {id:'g5a',tag:'gib',time:'09:00–11:30',lbl:'Chapter Sweep',desc:'Ch 1–4, 6–10, 12–17: one key concept + one likely exam angle per chapter. Fast pass only.',exam:false},
+            {id:'g5b',tag:'gib',time:'12:30–14:30',lbl:'Second Practice Essay',desc:'Different topic than mock, 45 min strict. Check: clear position? 3 distinct arguments? Article evidence for each?',exam:false},
+          ]},
+          { label:'Sun 29 Mar', items:[
+            {id:'g5c',tag:'gib',time:'09:00–11:00',lbl:'Summary Cards Only',desc:'No new material. Read through your week cards. Rehearse your essay opening sentence. Stop at 11:00.',exam:false},
+          ]},
+          { label:'Mon 30 Mar', items:[
+            {id:'g5d',tag:'gib',time:'Morning',lbl:'Final Light Review',desc:'Notes only. Visualise opening your exam booklet calmly and writing your position sentence first.',exam:false},
+            {id:'g5e',tag:'exam',time:'11:45–13:45',lbl:'🎯 GIB EXAM',desc:'Exam Hall 2 · 15 MC + 1 essay (closed book, 2 hrs) · You\'ve done the work.',exam:true},
+          ]},
+        ]
+      },
+    ]
+  },
+
+  { phase:'opt', pill:'ph-opt', label:'🔁 OPTIONAL RESITS', name:'Resits (Optional)',
+    weeks:[
+      { wk:'R1', title:'Recovery + Decision', dates:'Tue 31 Mar – Sat 4 Apr',
+        tip:'Only continue resit prep if you\'re genuinely recovered. A tired attempt is worse than a well-rested one. Honestly assess: how much time and energy do you have left?',
+        days:[
+          { label:'Tue 31 Mar', items:[
+            {id:'r1a',tag:'gib',time:'All day',lbl:'Recovery Day',desc:'Rest. Reflect on how the big 3 went. Make a clear decision: do I have enough time and energy to prep a resit properly?',exam:false},
+          ]},
+          { label:'Wed 1 Apr', items:[
+            {id:'r1b',tag:'pf',time:'18:00–19:30',lbl:'PF Cold Past Exam (optional)',desc:'Do the Jan 2025 PF past exam cold — tells you exactly how much work is actually needed.',exam:false},
+          ]},
+          { label:'Thu 2 Apr', items:[
+            {id:'r1c',tag:'pf',   time:'10:00–12:30',lbl:'PF — Welfare & Externalities',desc:'Edgeworth box, Pareto efficiency, Pigouvian tax, Harberger model, excess burden formula.',exam:false},
+            {id:'r1d',tag:'micro',time:'13:30–15:30',lbl:'Micro IO — Wk 1–2',desc:'Price discrimination (Ch 5–6), intro to competition (Ch 7–8)',exam:false},
+          ]},
+          { label:'Sat 4 Apr', items:[
+            {id:'r1e',tag:'pf',   time:'10:00–12:30',lbl:'PF — Voting & CBA',desc:'Majority voting, Arrow\'s impossibility, cost-benefit analysis, social welfare criteria.',exam:false},
+            {id:'r1f',tag:'micro',time:'13:30–15:30',lbl:'Micro IO — Wk 3–5',desc:'Cournot/Bertrand (Ch 8), market foreclosure (Ch 12), collusion & price wars (Ch 9)',exam:false},
+          ]},
+        ]
+      },
+      { wk:'R2', title:'Resit Exams', dates:'Mon 6 – Thu 9 Apr',
+        tip:'PF resit is Tuesday morning, Micro IO is Thursday evening — keep them cleanly separated. Don\'t let Thursday\'s prep bleed into Tuesday\'s performance.',
+        days:[
+          { label:'Mon 6 Apr', items:[
+            {id:'r2a',tag:'pf',   time:'Morning',  lbl:'PF — Full Timed Past Exam',desc:'All 7 questions from Jan 2025 paper under exam conditions. Last prep before Tuesday.',exam:false},
+            {id:'r2b',tag:'micro',time:'Afternoon',lbl:'Micro IO — Wk 6–7',desc:'Mergers & horizontal relations (Ch 11, 13), innovation & platforms (Ch 15)',exam:false},
+          ]},
+          { label:'Tue 7 Apr', items:[
+            {id:'r2c',tag:'exam', time:'08:30–10:30',lbl:'🎯 PUBLIC FINANCE RESIT',desc:'Exam Hall 4 · Open questions · Only sit if you feel prepared!',exam:true},
+            {id:'r2d',tag:'micro',time:'Afternoon', lbl:'Micro IO — Final Revision',desc:'Game theory, strategic pricing, past exam questions. Focus on weak spots from earlier prep.',exam:false},
+          ]},
+          { label:'Wed 8 Apr', items:[
+            {id:'r2e',tag:'micro',time:'18:00–20:00',lbl:'Micro IO — Timed Past Exam',desc:'Complete past exam under timed conditions. Mark and fix gaps.',exam:false},
+          ]},
+          { label:'Thu 9 Apr', items:[
+            {id:'r2f',tag:'exam',time:'18:15–21:15',lbl:'🎯 MICRO IO RESIT',desc:'Exam Hall 1 · 3-hour exam, all material · Only sit if prepared!',exam:true},
+          ]},
+        ]
+      },
+    ]
+  },
+];
+
+// STATE
+let state = JSON.parse(localStorage.getItem('study_state') || '{}');
+function save() { localStorage.setItem('study_state', JSON.stringify(state)); }
+function toggle(id) { state[id]=!state[id]; save(); render(); showToast(state[id]?'✓ Done!':'Unmarked'); }
+
+function daysUntil(ds) {
+  const t=new Date(); t.setHours(0,0,0,0);
+  const d=new Date(ds); d.setHours(0,0,0,0);
+  return Math.ceil((d-t)/86400000);
+}
+const TC={econ:'tag-econ',cf:'tag-cf',gib:'tag-gib',pf:'tag-pf',micro:'tag-micro',exam:'tag-exam'};
+const TL={econ:'ECON',cf:'CF',gib:'GIB',pf:'PF',micro:'MICRO IO',exam:'🎯 EXAM'};
+
+function render() {
+  const area = document.getElementById('scroll-area');
+  area.innerHTML = '';
+
+  // Countdown
+  const strip = document.createElement('div'); strip.className='countdown-strip';
+  EXAMS.forEach(ex => {
+    const d=daysUntil(ex.date), past=d<0;
+    const chip=document.createElement('div');
+    chip.className='exam-chip '+(past?'past':ex.must?'must':'optional');
+    chip.innerHTML=`<div class="exam-days">${past?'DONE':d===0?'TODAY':d+'d'}</div><div class="exam-name">${ex.label}</div><div class="exam-date-s">${ex.date.slice(5).replace('-','/')}</div>`;
+    strip.appendChild(chip);
+  });
+  area.appendChild(strip);
+
+  const stats={econ:[0,0],cf:[0,0],gib:[0,0]};
+
+  PLAN.forEach(phase => {
+    const ph=document.createElement('div');
+    ph.className='phase-section-header'; ph.id='phase-'+phase.phase;
+    ph.innerHTML=`<div class="phase-pill ${phase.pill}">${phase.label}</div><div class="phase-name">${phase.name}</div>`;
+    area.appendChild(ph);
+
+    phase.weeks.forEach(week => {
+      const allI=week.days.flatMap(d=>d.items);
+      const wT=allI.length, wD=allI.filter(s=>state[s.id]).length;
+      if(stats[phase.phase]){stats[phase.phase][0]+=wD;stats[phase.phase][1]+=wT;}
+      const circ=2*Math.PI*14, off=circ-(wD/wT)*circ;
+
+      const card=document.createElement('div');
+      card.className=`week-card phase-${phase.phase}${wD===wT?' complete-week':''}`;
+      card.id='week-'+week.wk;
+
+      const dHTML=week.days.map(day=>`
+        <div class="day-label">${day.label}</div>
+        ${day.items.map(s=>`
+          <div class="session-item${state[s.id]?' done':''}${s.exam?' exam-day':''}" onclick="toggle('${s.id}')">
+            <div class="check-btn"><span class="checkmark">✓</span></div>
+            <div class="session-text">
+              <div class="session-top">
+                <span class="course-tag ${TC[s.tag]||'tag-econ'}">${TL[s.tag]||s.tag}</span>
+                <span class="session-time">${s.time}</span>
+              </div>
+              <div class="session-label">${s.lbl}</div>
+              <div class="session-desc">${s.desc}</div>
+            </div>
+          </div>`).join('')}`).join('');
+
+      card.innerHTML=`
+        <div class="week-header" onclick="toggleWeek('${week.wk}')">
+          <div class="week-label-row">
+            <div class="week-num">${week.wk}</div>
+            <div class="week-meta"><div class="week-title">${week.title}</div><div class="week-dates">${week.dates}</div></div>
+          </div>
+          <div class="week-right">
+            <div class="week-progress-ring">
+              <svg viewBox="0 0 36 36">
+                <circle class="ring-bg" cx="18" cy="18" r="14"/>
+                <circle class="ring-fill" cx="18" cy="18" r="14" stroke-dasharray="${circ}" stroke-dashoffset="${off}"/>
+              </svg>
+              <div class="ring-count">${wD}/${wT}</div>
+            </div>
+            <div class="chevron">⌄</div>
+          </div>
+        </div>
+        <div class="sessions">${dHTML}<div class="week-tip">${week.tip}</div></div>`;
+      area.appendChild(card);
+      if(state['open_'+week.wk]) card.classList.add('open');
+    });
+  });
+
+  ['econ','cf','gib'].forEach(p=>{
+    const[d,t]=stats[p];
+    document.getElementById('stat-'+p).textContent=t?Math.round(d/t*100)+'%':'0%';
+  });
+  const all=PLAN.flatMap(p=>p.weeks.flatMap(w=>w.days.flatMap(d=>d.items)));
+  document.getElementById('total-count').textContent=all.length;
+  document.getElementById('done-count').textContent=all.filter(s=>state[s.id]).length;
+}
+
+function toggleWeek(wk){
+  const card=document.getElementById('week-'+wk);
+  state['open_'+wk]=card.classList.toggle('open'); save();
+}
+function scrollToPhase(phase){
+  document.getElementById('phase-'+phase)?.scrollIntoView({behavior:'smooth',block:'start'});
+  document.querySelectorAll('.phase-tab').forEach(t=>{
+    t.className='phase-tab'+(t.dataset.phase===phase?' active-'+phase:'');
+  });
+}
+let tt;
+function showToast(msg){
+  const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show');
+  clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('show'),1800);
+}
+
+// Auto-open first incomplete week
+(function(){
+  const all=PLAN.flatMap(p=>p.weeks);
+  const first=all.find(w=>w.days.flatMap(d=>d.items).some(s=>!state[s.id]));
+  if(first&&!state['open_'+first.wk]){state['open_'+first.wk]=true;save();}
+})();
+
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone&&!localStorage.getItem('study_ios')){
+  localStorage.setItem('study_ios','1');
+  setTimeout(()=>showToast('📲 Share → Add to Home Screen'),1200);
+}
+
+render();
+</script>
+<script>
+const m={name:"STUDY. — Exam Plan",short_name:"STUDY.",start_url:"./study.html",display:"standalone",background_color:"#0a0a0f",theme_color:"#0a0a0f",orientation:"portrait",icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%230a0a0f'/%3E%3Ctext x='96' y='130' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='90' fill='%2300e5a0'%3ES%3C/text%3E%3C/svg%3E",sizes:"192x192",type:"image/svg+xml"}]};
+const lnk=document.createElement('link');lnk.rel='manifest';lnk.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/json'}));document.head.appendChild(lnk);
+</script>
+</body>
+</html>

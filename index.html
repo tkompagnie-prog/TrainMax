@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="theme-color" content="#0a0a0f"/>
+<title>TrainMax</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800;900&family=Barlow:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#0a0a0f;--surface:#13131a;--surface2:#1c1c26;--border:#2a2a38;
+  --text:#f0f0f8;--muted:#6b6b88;--dim:#3a3a52;
+  --green:#00e5a0;--green-dim:#00e5a015;--green-mid:#00e5a030;
+  --orange:#ff6b35;--orange-dim:#ff6b3515;--orange-mid:#ff6b3530;
+  --purple:#a78bfa;--purple-dim:#a78bfa15;--purple-mid:#a78bfa30;
+  --amber:#f59e0b;--amber-dim:#f59e0b15;--amber-mid:#f59e0b30;
+  --red:#ff5555;--red-dim:#ff555515;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Barlow',sans-serif;font-weight:300;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding-top:var(--safe-top);padding-bottom:var(--safe-bottom)}
+
+/* INSTALL BANNER */
+#install-banner{display:none;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--green-mid);border-bottom:1px solid var(--green);flex-shrink:0;gap:10px}
+#install-banner p{font-size:.8rem;color:var(--text);line-height:1.3;flex:1}
+#install-banner p strong{color:var(--green)}
+#install-btn{font-family:'Barlow Condensed',sans-serif;font-weight:800;font-size:.75rem;letter-spacing:.12em;color:#000;background:var(--green);border:none;border-radius:100px;padding:6px 16px;cursor:pointer;white-space:nowrap}
+#dismiss-install{color:var(--muted);background:none;border:none;font-size:1.1rem;cursor:pointer;padding:4px}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px 0;flex-shrink:0}
+.logo{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1.5rem;letter-spacing:.08em}
+.logo span{color:var(--green)}
+.top-pill{font-family:'Barlow Condensed',sans-serif;font-size:.75rem;font-weight:600;letter-spacing:.1em;color:var(--muted);background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:4px 12px}
+.top-pill b{color:var(--text);font-weight:700}
+
+/* TAB BAR */
+.tab-bar{display:flex;border-bottom:1px solid var(--border);flex-shrink:0;margin-top:10px}
+.tab-btn{flex:1;font-family:'Barlow Condensed',sans-serif;font-size:.78rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:10px 4px;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--muted);cursor:pointer;transition:all .2s;margin-bottom:-1px}
+.tab-btn.active{color:var(--green);border-bottom-color:var(--green)}
+
+/* VIEWS */
+.view{display:none;flex:1;overflow:hidden;flex-direction:column}
+.view.active{display:flex}
+.scroll-area{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;padding:16px 16px 32px;scroll-behavior:smooth}
+.scroll-area::-webkit-scrollbar{display:none}
+
+/* ── HOME ── */
+.greeting-block{padding:4px 0 20px}
+.greeting-block h1{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:2.2rem;letter-spacing:.03em;line-height:1}
+.greeting-block p{font-size:.82rem;color:var(--muted);margin-top:5px}
+
+.section-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.62rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:var(--dim);margin-bottom:8px}
+
+/* countdown chips */
+.chip-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px;margin-bottom:20px}
+.chip-row::-webkit-scrollbar{display:none}
+.exam-chip{flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);min-width:70px;cursor:default}
+.exam-chip.must{border-color:#00e5a025}.exam-chip.opt{border-color:#f59e0b25}.exam-chip.past{opacity:.4}
+.chip-days{font-family:'Barlow Condensed',sans-serif;font-weight:900;font-size:1.5rem;line-height:1}
+.exam-chip.must .chip-days{color:var(--green)}.exam-chip.opt .chip-days{color:var(--amber)}.exam-chip.past .chip-days{color:var(--dim)}
+.chip-name{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:center}
+.chip-date{font-size:.58rem;color:var(--dim);text-align:center}
+
+/* today items */
+.today-empty{padding:24px;text-align:center;background:var(--surface);border:1px solid var(--border);border-radius:16px}
+.today-empty p{font-size:.85rem;color:var(--muted);line-height:1.6}
+
+.today-item{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:13px;background:var(--surface);border:1px solid var(--border);margin-bottom:8px;cursor:pointer;transition:opacity .2s;position:relative;overflow:hidden}
+.today-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.today-item.c-train::before{background:var(--green)}
+.today-item.c-econ::before{background:var(--green)}
+.today-item.c-cf::before{background:var(--orange)}
+.today-item.c-gib::before{background:var(--purple)}
+.today-item.c-pf::before{background:var(--amber)}
+.today-item.c-micro::before{background:var(--amber)}
+.today-item.c-exam::before{background:var(--red)}
+.today-item.is-done{opacity:.45}
+
+.t-check{width:24px;height:24px;border-radius:50%;border:2px solid var(--dim);background:transparent;flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;margin-top:2px}
+.today-item.is-done .t-check{border-color:transparent;background:var(--green)}
+.t-tick{display:none;color:#000;font-size:.7rem;font-weight:900}
+.today-item.is-done .t-tick{display:block}
+
+.t-body{flex:1;min-width:0}
+.t-row1{display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap}
+.badge{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:100px}
+.b-train{background:var(--green-mid);color:var(--green)}
+.b-econ{background:var(--green-mid);color:var(--green)}
+.b-cf{background:var(--orange-mid);color:var(--orange)}
+.b-gib{background:var(--purple-mid);color:var(--purple)}
+.b-pf{background:var(--amber-mid);color:var(--amber)}
+.b-micro{background:var(--amber-mid);color:var(--amber)}
+.b-exam{background:var(--red-dim);color:var(--red)}
+.t-time{font-size:.68rem;color:var(--dim);margin-left:auto;white-space:nowrap;flex-shrink:0}
+.t-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.82rem;font-weight:700;letter-spacing:.05em;color:var(--muted);margin-bottom:2px}
+.t-desc{font-size:.83rem;color:var(--text);line-height:1.4;font-weight:300}
+.today-item.is-done .t-desc{text-decoration:line-through;color:var(--muted)}
+.moved-note{font-size:.65rem;color:var(--amber);font-family:'Barlow Condensed',sans-serif;font-weight:700;letter-spacing:.08em;margin-bottom:3px}
+.missed-item{opacity:.5;cursor:default !important}
+.missed-badge{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:2px 7px;border-radius:100px;background:var(--red-dim);color:var(--red)}
+.moved-badge{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;font-weight:700;letter-spacing:.08em;color:var(--amber)}
+.moved-in-badge{font-family:'Barlow Condensed',sans-serif;font-size:.58rem;font-weight:700;letter-spacing:.08em;color:var(--amber);margin-left:auto;white-space:nowrap}
+
+/* ── TRAINING PHASE TABS ── */
+.phase-tabs{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;flex-shrink:0;scrollbar-width:none}
+.phase-tabs::-webkit-scrollbar{display:none}
+.phase-tab{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;padding:6px 14px;border-radius:100px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .2s}
+.phase-tab.a-hyrox{background:var(--green-mid);border-color:var(--green);color:var(--green)}
+.phase-tab.a-run{background:var(--orange-mid);border-color:var(--orange);color:var(--orange)}
+.phase-tab.a-taper{background:var(--purple-mid);border-color:var(--purple);color:var(--purple)}
+
+/* ── WEEK CARDS ── */
+.week-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.wc-hyrox{border-color:#00e5a020}.wc-run{border-color:#ff6b3520}.wc-taper{border-color:#a78bfa20}.wc-study{border-color:#a78bfa20}
+.week-card.all-done{opacity:.55}
+
+.week-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 10px;cursor:pointer;user-select:none}
+.wh-left{display:flex;align-items:baseline;gap:10px}
+.wk-num{font-family:'Barlow Condensed',sans-serif;font-size:2rem;font-weight:900;line-height:1}
+.wc-hyrox .wk-num,.wc-study .wk-num{color:#00e5a030}
+.wc-run .wk-num{color:#ff6b3530}
+.wc-taper .wk-num{color:#a78bfa30}
+.wk-meta{display:flex;flex-direction:column;gap:2px}
+.wk-title{font-family:'Barlow Condensed',sans-serif;font-size:1rem;font-weight:700;letter-spacing:.06em;color:var(--text);text-transform:uppercase}
+.wk-dates{font-size:.72rem;color:var(--muted);font-weight:300}
+.wh-right{display:flex;align-items:center;gap:10px}
+.ring-wrap{position:relative;width:36px;height:36px;flex-shrink:0}
+.ring-wrap svg{transform:rotate(-90deg);width:36px;height:36px}
+.r-bg{stroke:var(--border);stroke-width:3;fill:none}
+.r-fill{stroke-width:3;fill:none;stroke-linecap:round;transition:stroke-dashoffset .5s}
+.wc-hyrox .r-fill,.wc-study .r-fill{stroke:var(--green)}
+.wc-run .r-fill{stroke:var(--orange)}
+.wc-taper .r-fill{stroke:var(--purple)}
+.ring-ct{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:.65rem;font-weight:800;color:var(--text)}
+.chevron{color:var(--dim);font-size:1rem;transition:transform .3s}
+.week-card.open .chevron{transform:rotate(180deg)}
+
+.sessions-body{display:none;border-top:1px solid var(--border);padding:10px 12px 12px;gap:6px;flex-direction:column}
+.week-card.open .sessions-body{display:flex}
+
+/* session rows */
+.sess-item{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:12px;background:var(--surface2);border:1px solid transparent;cursor:pointer;transition:opacity .2s;position:relative;overflow:hidden}
+.sess-item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;opacity:0;transition:opacity .2s}
+.wc-hyrox .sess-item::before,.wc-study .sess-item::before{background:var(--green)}
+.wc-run .sess-item::before{background:var(--orange)}
+.wc-taper .sess-item::before{background:var(--purple)}
+.sess-item.done{opacity:.45}.sess-item.done::before{opacity:1}
+.sess-item.is-race{border-color:var(--green);background:var(--green-dim)}
+.wc-run .sess-item.is-race{border-color:var(--orange);background:var(--orange-dim)}
+.sess-item.is-exam{border-color:var(--red);background:var(--red-dim)}
+
+.s-check{width:24px;height:24px;border-radius:50%;border:2px solid var(--dim);flex-shrink:0;display:flex;align-items:center;justify-content:center;transition:all .2s;margin-top:2px}
+.wc-hyrox .sess-item.done .s-check,.wc-study .sess-item.done .s-check{border-color:transparent;background:var(--green)}
+.wc-run .sess-item.done .s-check{border-color:transparent;background:var(--orange)}
+.wc-taper .sess-item.done .s-check{border-color:transparent;background:var(--purple)}
+.s-tick{display:none;color:#000;font-size:.7rem;font-weight:900}
+.sess-item.done .s-tick{display:block}
+
+.s-body{flex:1;min-width:0}
+.s-top{display:flex;align-items:center;gap:6px;margin-bottom:3px;flex-wrap:wrap}
+.s-tag{font-family:'Barlow Condensed',sans-serif;font-size:.6rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;padding:2px 8px;border-radius:100px}
+.st-econ{background:var(--green-mid);color:var(--green)}
+.st-cf{background:var(--orange-mid);color:var(--orange)}
+.st-gib{background:var(--purple-mid);color:var(--purple)}
+.st-pf{background:var(--amber-mid);color:var(--amber)}
+.st-micro{background:var(--amber-mid);color:var(--amber)}
+.st-exam{background:var(--red-dim);color:var(--red)}
+.s-time{font-size:.68rem;color:var(--dim);margin-left:auto;white-space:nowrap;flex-shrink:0}
+.s-lbl{font-family:'Barlow Condensed',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.06em;margin-bottom:3px}
+.wc-hyrox .s-lbl,.wc-study .s-lbl{color:var(--green)}
+.wc-run .s-lbl{color:var(--orange)}
+.wc-taper .s-lbl{color:var(--purple)}
+.s-desc{font-size:.84rem;color:var(--text);line-height:1.45;font-weight:300}
+.sess-item.done .s-desc{text-decoration:line-through;color:var(--muted)}
+
+.day-sep{font-family:'Barlow Condensed',sans-serif;font-size:.63rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--dim);padding:8px 4px 2px}
+.week-tip{margin-top:6px;padding:10px 12px;border-radius:10px;font-size:.78rem;line-height:1.5;font-style:italic;color:var(--muted);border:1px dashed var(--border)}
+
+.phase-hdr{padding:16px 0 8px;display:flex;align-items:center;gap:10px}
+.phase-pill{font-family:'Barlow Condensed',sans-serif;font-size:.65rem;font-weight:800;letter-spacing:.18em;text-transform:uppercase;padding:4px 12px;border-radius:100px}
+.pp-hyrox{background:var(--green-mid);color:var(--green)}
+.pp-run{background:var(--orange-mid);color:var(--orange)}
+.pp-taper{background:var(--purple-mid);color:var(--purple)}
+.phase-name{font-family:'Barlow Condensed',sans-serif;font-size:1rem;font-weight:700;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
+
+/* STATS BAR */
+.stats-bar{display:flex;justify-content:space-around;padding:10px 16px 12px;border-top:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.stat{display:flex;flex-direction:column;align-items:center;gap:2px}
+.stat-val{font-family:'Barlow Condensed',sans-serif;font-size:1.4rem;font-weight:900;line-height:1}
+.sv-green{color:var(--green)}.sv-orange{color:var(--orange)}.sv-purple{color:var(--purple)}.sv-amber{color:var(--amber)}
+.stat-lbl{font-size:.62rem;font-weight:400;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.stat-div{width:1px;background:var(--border);align-self:stretch}
+
+/* TOAST */
+#toast{position:fixed;bottom:calc(72px + var(--safe-bottom));left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:8px 20px;font-size:.8rem;font-family:'Barlow Condensed',sans-serif;font-weight:600;letter-spacing:.08em;color:var(--text);opacity:0;pointer-events:none;transition:all .3s;white-space:nowrap;z-index:100}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* AI CHAT */
+.chat-fab{position:fixed;bottom:calc(72px + var(--safe-bottom));right:20px;width:52px;height:52px;border-radius:50%;border:1px solid var(--green);background:var(--surface);color:var(--green);font-size:1.4rem;cursor:pointer;z-index:200;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(0,229,160,.15);transition:all .3s}
+.chat-fab:hover{background:var(--green-mid)}
+.chat-panel{position:fixed;inset:0;z-index:300;display:flex;flex-direction:column;background:var(--bg);transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1)}
+.chat-panel.open{transform:translateY(0)}
+.chat-hdr{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + var(--safe-top)) 20px 12px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)}
+.chat-hdr-left{display:flex;align-items:center;gap:10px}
+.chat-icon{width:32px;height:32px;border-radius:50%;background:var(--green-mid);border:1px solid var(--green);display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.chat-title{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.06em;text-transform:uppercase;color:var(--text)}
+.chat-sub{font-size:.68rem;color:var(--muted);font-weight:300}
+.chat-close{background:none;border:1px solid var(--border);color:var(--muted);font-size:1.2rem;cursor:pointer;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.chat-close:hover{border-color:var(--text);color:var(--text)}
+.chat-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:12px;scrollbar-width:none}
+.chat-msgs::-webkit-scrollbar{display:none}
+.chat-msg{max-width:85%;padding:10px 14px;border-radius:14px;font-size:.88rem;line-height:1.5;font-weight:300;white-space:pre-wrap;word-wrap:break-word}
+.chat-msg.user{align-self:flex-end;background:var(--green-mid);border:1px solid var(--green);color:var(--text);border-bottom-right-radius:4px}
+.chat-msg.assistant{align-self:flex-start;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-bottom-left-radius:4px}
+.chat-msg.assistant.streaming{border-color:var(--green)}
+.chat-suggs{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 8px}
+.chat-sugg{font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:600;letter-spacing:.08em;padding:6px 14px;border-radius:100px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;transition:all .2s;white-space:nowrap}
+.chat-sugg:hover{border-color:var(--green);color:var(--green);background:var(--green-dim)}
+.chat-input-bar{display:flex;align-items:center;gap:8px;padding:12px 16px calc(12px + var(--safe-bottom));border-top:1px solid var(--border);background:var(--surface);flex-shrink:0}
+.chat-input{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:100px;padding:10px 16px;font-family:'Barlow',sans-serif;font-size:.88rem;font-weight:300;color:var(--text);outline:none;transition:border-color .2s}
+.chat-input::placeholder{color:var(--dim)}
+.chat-input:focus{border-color:var(--green)}
+.chat-send{width:40px;height:40px;border-radius:50%;border:none;background:var(--green);color:#000;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:opacity .2s}
+.chat-send:disabled{opacity:.3;cursor:not-allowed}
+</style>
+</head>
+<body>
+<div id="app">
+
+<div id="install-banner">
+  <p><strong>Add to Home Screen</strong> — tap to install this as an app</p>
+  <button id="install-btn">INSTALL</button>
+  <button id="dismiss-install">✕</button>
+</div>
+
+<div class="topbar">
+  <div class="logo">TRAIN<span>MAX.</span></div>
+  <div class="top-pill" id="top-pill">Today</div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('home')" id="tb-home">🏠 Today</button>
+  <button class="tab-btn" onclick="switchTab('training')" id="tb-training">🏋️ Training</button>
+  <button class="tab-btn" onclick="switchTab('study')" id="tb-study">📚 Study</button>
+</div>
+
+<!-- HOME -->
+<div class="view active" id="view-home">
+  <div class="scroll-area">
+    <div class="greeting-block">
+      <h1 id="greeting-h"></h1>
+      <p id="greeting-p"></p>
+    </div>
+    <div class="section-lbl">Exams</div>
+    <div class="chip-row" id="countdown-row"></div>
+    <div class="section-lbl" id="today-lbl">Today</div>
+    <div id="today-list"></div>
+  </div>
+</div>
+
+<!-- TRAINING -->
+<div class="view" id="view-training">
+  <div class="phase-tabs">
+    <button class="phase-tab a-hyrox" data-p="hyrox" onclick="jumpPhase('hyrox')">🏋️ Hyrox</button>
+    <button class="phase-tab" data-p="run" onclick="jumpPhase('run')">🏃 Half Marathon</button>
+    <button class="phase-tab" data-p="taper" onclick="jumpPhase('taper')">🏁 Race Week</button>
+  </div>
+  <div class="scroll-area" id="train-area"></div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val sv-green" id="st-hyrox">0%</div><div class="stat-lbl">Hyrox</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-val sv-orange" id="st-run">0%</div><div class="stat-lbl">HM Build</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-val sv-purple" id="st-taper">0%</div><div class="stat-lbl">Taper</div></div>
+  </div>
+</div>
+
+<!-- STUDY -->
+<div class="view" id="view-study">
+  <div class="scroll-area" id="study-area"></div>
+  <div class="stats-bar">
+    <div class="stat"><div class="stat-val sv-green" id="st-econ">0%</div><div class="stat-lbl">Econometrics</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-val sv-orange" id="st-cf">0%</div><div class="stat-lbl">Corp Finance</div></div>
+    <div class="stat-div"></div>
+    <div class="stat"><div class="stat-val sv-purple" id="st-gib">0%</div><div class="stat-lbl">GIB</div></div>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<div id="toast"></div>
+<button class="chat-fab" id="chat-fab" onclick="openChat()">💬</button>
+
+<div class="chat-panel" id="chat-panel">
+  <div class="chat-hdr">
+    <div class="chat-hdr-left">
+      <div class="chat-icon">🤖</div>
+      <div><div class="chat-title">AI Coach</div><div class="chat-sub">Training tips &amp; study help</div></div>
+    </div>
+    <button class="chat-close" onclick="closeChat()">✕</button>
+  </div>
+  <div class="chat-msgs" id="chat-msgs">
+    <div class="chat-msg assistant">Hey! Ask me about training alternatives, study strategies, nutrition, or anything about your plan. 💪📚</div>
+  </div>
+  <div class="chat-suggs" id="chat-suggs">
+    <button class="chat-sugg" onclick="useSugg(this)">Alternatives for long runs?</button>
+    <button class="chat-sugg" onclick="useSugg(this)">No gym — what can I do?</button>
+    <button class="chat-sugg" onclick="useSugg(this)">Tips for exam day focus</button>
+    <button class="chat-sugg" onclick="useSugg(this)">How to prevent injuries?</button>
+  </div>
+  <div class="chat-input-bar">
+    <input class="chat-input" id="chat-in" type="text" placeholder="Ask anything..." autocomplete="off" onkeydown="if(event.key==='Enter')sendChat()"/>
+    <button class="chat-send" id="chat-btn" onclick="sendChat()">↑</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// DATA — TRAINING
+// ═══════════════════════════════════
+const TRAIN = [
+  { phase:'hyrox', name:'Hyrox Focus', weeks:[
+    { wk:1, title:'Base + Lunge Intro', dates:'Mar 10–15', tip:'Week 1 is about baseline, not performance. Resist the urge to push hard.',
+      sessions:[
+        {id:'t1a',lbl:'Session 1',desc:'5 km run at your normal 5:00 min/km pace. Note how it feels — this is your baseline.',race:false},
+        {id:'t1b',lbl:'Session 2',desc:'Strength: 3×20 weighted walking lunges + 3×10 heavy rows or deadlifts. Rest 90 sec between sets.',race:false},
+        {id:'t1c',lbl:'Session 3',desc:'6 km steady run. Go slightly slower than Session 1 — first time past your usual distance.',race:false},
+      ]},
+    { wk:2, title:'Lunge Load + Distance', dates:'Mar 16–22', tip:'Bulgarian split squats are brutal but they directly target the muscles that fail in Hyrox lunges.',
+      sessions:[
+        {id:'t2a',lbl:'Session 1',desc:'5 km run + 10 min continuous walking lunges immediately after. Legs will burn — that\'s the point.',race:false},
+        {id:'t2b',lbl:'Session 2',desc:'Strength: Heavy sled pulls (or deadlifts) + 4×15 Bulgarian split squats each leg.',race:false},
+        {id:'t2c',lbl:'Session 3',desc:'7 km easy run. Slowest comfortable pace — just get the distance in.',race:false},
+      ]},
+    { wk:3, title:'Hyrox Race Week', dates:'Mar 23–29', tip:'Taper rule: nothing new. No new shoes, no new food, no last-minute hard sessions.',
+      sessions:[
+        {id:'t3a',lbl:'Mon — Light Run',desc:'4 km light run + 5 min easy walking lunges. Movement only, no strain.',race:false},
+        {id:'t3b',lbl:'Tue/Wed — Rest',desc:'Rest and hydration. If you have plans, this is the session to skip guilt-free.',race:false},
+        {id:'t3r',lbl:'🏁 March 29 — HYROX',desc:'RACE DAY. Sled pull: stay low and steady. Lunges: chest up, look forward, don\'t rush.',race:true},
+      ]},
+  ]},
+  { phase:'run', name:'Half Marathon Build', weeks:[
+    { wk:4, title:'Post-Hyrox Recovery', dates:'Mar 30 – Apr 5', tip:'Post-race fatigue often hits Tuesday, not Sunday. Don\'t be surprised if legs feel worse mid-week.',
+      sessions:[
+        {id:'t4a',lbl:'Session 1',desc:'Active recovery: 30 min walk or very easy 3 km jog. Flush out post-Hyrox soreness.',race:false},
+        {id:'t4b',lbl:'Session 2',desc:'5 km easy run. No pace target — just get moving again.',race:false},
+        {id:'t4c',lbl:'Session 3',desc:'6 km steady run. If still sore, do 5 km.',race:false},
+      ]},
+    { wk:5,  title:'Back in Rhythm',      dates:'Apr 6–12',  tip:'8 km feels big the first time. Slow down 30 sec/km vs normal pace and you\'ll handle it.',sessions:[{id:'t5a',lbl:'Session 1',desc:'6 km comfortable run.',race:false},{id:'t5b',lbl:'Session 2',desc:'30 min full-body: squats, planks, push-ups, rows.',race:false},{id:'t5c',lbl:'Session 3',desc:'8 km long run — new furthest distance. Go slow.',race:false}]},
+    { wk:6,  title:'First Double Digits', dates:'Apr 13–19', tip:'You just ran 10 km. That\'s more than halfway to a half marathon.',sessions:[{id:'t6a',lbl:'Session 1',desc:'6 km with 3 intervals: 2 min faster / 2 min easy.',race:false},{id:'t6b',lbl:'Session 2',desc:'5 km very easy recovery run.',race:false},{id:'t6c',lbl:'Session 3',desc:'10 km long run — first double-digit run!',race:false}]},
+    { wk:7,  title:'Build Phase',         dates:'Apr 20–26', tip:'12 km is a jump. Walk 2–3 min then continue if it gets hard.',sessions:[{id:'t7a',lbl:'Session 1',desc:'7 km steady run.',race:false},{id:'t7b',lbl:'Session 2',desc:'5 km easy run.',race:false},{id:'t7c',lbl:'Session 3',desc:'12 km long run. Target 5:30–6:00 min/km.',race:false}]},
+    { wk:8,  title:'Tempo + Long',        dates:'Apr 27 – May 3',tip:'After 14 km, you\'re ready to race.',sessions:[{id:'t8a',lbl:'Session 1',desc:'8 km steady run.',race:false},{id:'t8b',lbl:'Session 2',desc:'6 km tempo — hold 5:00 min/km the entire way.',race:false},{id:'t8c',lbl:'Session 3',desc:'14 km long run.',race:false}]},
+    { wk:9,  title:'The Big One',         dates:'May 4–10',  tip:'Fuel before you need it: snack at km 10–11.',sessions:[{id:'t9a',lbl:'Session 1',desc:'8 km steady.',race:false},{id:'t9b',lbl:'Session 2',desc:'7 km easy.',race:false},{id:'t9c',lbl:'Session 3',desc:'16 km long run — bring water and a snack.',race:false}]},
+    { wk:10, title:'Peak Week',           dates:'May 11–17', tip:'18 km is your max. The final 3 km comes from crowd energy and the taper.',sessions:[{id:'t10a',lbl:'Session 1',desc:'9 km steady.',race:false},{id:'t10b',lbl:'Session 2',desc:'6 km with 4×1 min sprint bursts.',race:false},{id:'t10c',lbl:'Session 3',desc:'18 km — your peak distance.',race:false}]},
+  ]},
+  { phase:'taper', name:'Taper & Race', weeks:[
+    { wk:11, title:'Taper Week', dates:'May 18–24', tip:'Taper madness is real. Your fitness is banked. Trust it.',
+      sessions:[{id:'t11a',lbl:'Session 1',desc:'6 km easy run.',race:false},{id:'t11b',lbl:'Session 2',desc:'8 km steady.',race:false},{id:'t11c',lbl:'Session 3',desc:'10 km — no heroics.',race:false}]},
+    { wk:12, title:'Race Week', dates:'May 25–31', tip:'Start 20% slower than feels right. Km 15–18 is hard for everyone — it always passes.',
+      sessions:[
+        {id:'t12a',lbl:'Mon/Tue — Shakeout',desc:'5 km very easy shakeout run.',race:false},
+        {id:'t12b',lbl:'Thu/Fri — Light Jog',desc:'3 km light jog to stay loose.',race:false},
+        {id:'t12r',lbl:'🏁 May 31 — HALF MARATHON',desc:'RACE DAY. Start slow. Fuel at km 8–9. Empty the tank on the last km.',race:true},
+      ]},
+  ]},
+];
+
+// ═══════════════════════════════════
+// DATA — STUDY WEEKS (calendar-based, mixed courses per day)
+// ═══════════════════════════════════
+const STUDY = [
+  { wk:'W1', title:'Week 1', dates:'Tue 10 – Sun 15 Mar',
+    tip:'Build momentum: knock out Econ Wk 1–4 and CF Wk 1–3 this week. GIB runs alongside. Don\'t aim for perfect — aim for covered.',
+    days:[
+      { date:'2026-03-10', lbl:'Tue 10 Mar', items:[
+        {id:'s_e1a',tag:'econ',time:'17:00–19:00',lbl:'Econ Wk 1 — Simple Regression',desc:'OLS mechanics, log interpretation, coefficient meaning. (Ch 1–2)'},
+        {id:'s_cf1a',tag:'cf',time:'19:00–21:00',lbl:'CF Wk 1 — AP&CB Recap',desc:'FROM SCRATCH: NPV, Gordon Growth Model, share price, FCF formula. (Ch 1–13 key formulas)'},
+      ]},
+      { date:'2026-03-12', lbl:'Thu 12 Mar', items:[
+        {id:'s_e1b',tag:'econ',time:'16:30–18:00',lbl:'Econ Wk 2 — Multiple Regression',desc:'Omitted variable bias, R² vs adjusted R², multicollinearity. (Ch 3, 6-3)'},
+        {id:'s_cf1b',tag:'cf',time:'18:30–20:00',lbl:'CF Wk 2 — Capital Structure',desc:'FROM SCRATCH: MM theorem, WACC formula, levered cost of equity. (Ch 14–16)'},
+      ]},
+      { date:'2026-03-13', lbl:'Fri 13 Mar', items:[
+        {id:'s_e1c',tag:'econ',time:'10:00–11:30',lbl:'Econ Wk 3 — Statistical Inference',desc:'t-test steps (H₀, t-stat, critical value, conclusion), F-test, confidence intervals. (Ch 4)'},
+        {id:'s_g1a',tag:'gib',time:'18:00–19:30',lbl:'GIB Wk 1 — Capital & Growth Accounting',desc:'Ch 1–3: growth decomposition (K, L, TFP). Banerjee et al. (2021): proximate sources of growth.'},
+      ]},
+      { date:'2026-03-14', lbl:'Sat 14 Mar', items:[
+        {id:'s_e1d',tag:'econ',time:'09:00–11:00',lbl:'Econ Wk 4 — Dummies & Heteroskedasticity',desc:'FROM SCRATCH: dummy variables, interaction terms, LPM interpretation, robust SEs. (Ch 7, 8-1, 8-3)'},
+        {id:'s_cf1c',tag:'cf',time:'12:00–14:00',lbl:'CF Wk 3 — Payout Policy',desc:'FROM SCRATCH: dividends vs buybacks, signaling argument, book value of equity. (Ch 17)'},
+        {id:'s_g1b',tag:'gib',time:'15:00–16:30',lbl:'GIB Wk 2 — Population & Human Capital',desc:'Ch 4, 6: Malthusian trap, demographic transition. Galor (2005): unified growth theory.'},
+      ]},
+      { date:'2026-03-15', lbl:'Sun 15 Mar', items:[
+        {id:'s_e2a',tag:'econ',time:'09:00–11:30',lbl:'Econ Wk 5 — Endogeneity & IV',desc:'FROM SCRATCH: sources of endogeneity, instrument conditions, 2SLS steps. (Ch 5-1, 15-1 to 15-5)'},
+        {id:'s_cf2a',tag:'cf',time:'12:30–14:30',lbl:'CF Wk 5 — Valuation / APV',desc:'FROM SCRATCH: enterprise value, equity value from EV, share price with excess cash. (Ch 18–19)'},
+      ]},
+    ]},
+
+  { wk:'W2', title:'Week 2', dates:'Mon 16 – Sun 22 Mar',
+    tip:'Finish all Econ and CF topics from scratch this week. Do a full timed past exam for both by Sunday. GIB Wk 4–6 alongside.',
+    days:[
+      { date:'2026-03-16', lbl:'Mon 16 Mar', items:[
+        {id:'s_e2b',tag:'econ',time:'09:00–11:30',lbl:'Econ Wk 6 — Panel Data & Fixed Effects',desc:'FROM SCRATCH: within estimator, DiD setup and interpretation. (Ch 13-1 to 14-1)'},
+        {id:'s_cf2b',tag:'cf',time:'12:30–14:30',lbl:'CF Wk 6 — Options',desc:'FROM SCRATCH: binomial Delta, put-call parity, all 4 payoff diagrams. (Ch 20–22)'},
+      ]},
+      { date:'2026-03-17', lbl:'Tue 17 Mar', items:[
+        {id:'s_e2c',tag:'econ',time:'09:00–11:00',lbl:'Econ Wk 7 — Time Series',desc:'FROM SCRATCH: static vs dynamic, distributed lag, impact vs long-run propensity. (Ch 10-1 to 11-3)'},
+        {id:'s_cf3a',tag:'cf',time:'15:00–17:00',lbl:'CF Wk 7 — M&A (ATTEND LECTURE)',desc:'🔔 Wrap-up lecture: M&A, synergies, NPV of acquisition, P/E post-merger. (Ch 28)'},
+        {id:'s_g2a',tag:'gib',time:'18:00–19:30',lbl:'GIB Wk 4 — Productivity & Technology',desc:'Ch 7–9: TFP differences, technology diffusion. Allen (2012): why poor countries don\'t adopt modern tech.'},
+      ]},
+      { date:'2026-03-18', lbl:'Wed 18 Mar', items:[
+        {id:'s_e2d',tag:'econ',time:'18:00–19:30',lbl:'Econ Wk 4 Drill — Interaction Terms',desc:'Redo all interaction term + LPM questions from lecture slides. Easy marks if you know the pattern.'},
+        {id:'s_g2b',tag:'gib',time:'20:00–21:30',lbl:'GIB Wk 5 — Efficiency & Inequality',desc:'Ch 10, 13: Kuznets curve. Milanovic et al. (2011): measuring historical inequality.'},
+      ]},
+      { date:'2026-03-19', lbl:'Thu 19 Mar', items:[
+        {id:'s_e3a',tag:'econ',time:'09:00–11:00',lbl:'Econ — TIMED PAST EXAM',desc:'Final_Exam.pdf under exam conditions: 20 MC + 3 open questions, 120 min, no notes. Mark yourself after.',exam:true},
+        {id:'s_cf3b',tag:'cf',time:'12:00–14:30',lbl:'CF — TIMED PRACTICE EXAM',desc:'CSFP_Exam_Questions_20232024.pdf — all sections A–D timed. Mark with model answers.',exam:true},
+      ]},
+      { date:'2026-03-20', lbl:'Fri 20 Mar', items:[
+        {id:'s_e3b',tag:'econ',time:'09:00–11:30',lbl:'Econ — Gap Fix',desc:'Fix every wrong answer from past exam. Focus on Wk 4 dummies and Wk 5 2SLS.'},
+        {id:'s_cf3c',tag:'cf',time:'12:30–14:30',lbl:'CF — Gap Fix + Written Answers',desc:'Fix Section A numericals. Study model answers for B/C/D — understand argument structure.'},
+        {id:'s_g2c',tag:'gib',time:'15:30–17:00',lbl:'GIB Wk 6 — Institutions & Culture',desc:'Ch 12, 14: formal vs informal institutions. Kersting et al. (2020): Protestant ethic revisited.'},
+      ]},
+      { date:'2026-03-21', lbl:'Sat 21 Mar', items:[
+        {id:'s_e3c',tag:'econ',time:'09:00–11:00',lbl:'Econ — Summary Cards',desc:'One card per week (Wk 1–7): key formula, key concept, typical exam trap.'},
+        {id:'s_cf3d',tag:'cf',time:'12:00–13:00',lbl:'CF — Formula Recap',desc:'Light pass: WACC, levered equity cost, APV, Delta, put-call parity, M&A NPV.'},
+        {id:'s_g3a',tag:'gib',time:'15:00–16:30',lbl:'GIB Wk 7 — Geography',desc:'Ch 15–16: geographic barriers, disease burden. Acemoglu et al. (2002): reversal of fortune.'},
+      ]},
+      { date:'2026-03-22', lbl:'Sun 22 Mar', items:[
+        {id:'s_e3d',tag:'econ',time:'09:00–11:00',lbl:'Econ — Summary Cards Review',desc:'Read through your 1-pagers only. No new material. Stop at 11:00.'},
+        {id:'s_cf4a',tag:'cf',time:'14:00–15:30',lbl:'CF — Options + Valuation Drill',desc:'3 worked examples: valuation, Delta calculation, put-call parity. Stop at 15:30.'},
+      ]},
+    ]},
+
+  { wk:'W3', title:'Week 3 — Exam Week', dates:'Mon 23 – Sun 29 Mar',
+    tip:'Three exams. After each one: light review for the next, then rest. Don\'t study past 21:00 the night before any exam.',
+    days:[
+      { date:'2026-03-23', lbl:'Mon 23 Mar', items:[
+        {id:'s_exam_econ',tag:'exam',time:'08:30–10:30',lbl:'🎯 ECONOMETRICS EXAM',desc:'Exam Hall 4 · 20 MC + 3 open questions (Stata output) · All Wk 1–7',exam:true},
+        {id:'s_cf4b',tag:'cf',time:'Afternoon',lbl:'CF — Written Response Review',desc:'Payout signaling argument + M&A structure — read model answers only. Light session.'},
+      ]},
+      { date:'2026-03-24', lbl:'Tue 24 Mar', items:[
+        {id:'s_cf4c',tag:'cf',time:'09:00–11:30',lbl:'CF — Final Formula Run',desc:'FCF, enterprise value, Delta, M&A NPV, levered equity cost — one worked example each. Stop at 11:30.'},
+        {id:'s_g3b',tag:'gib',time:'12:30–14:00',lbl:'GIB — Summary Cards',desc:'One card per lecture week (Wk 1–7): topic, key theory, article + main finding.'},
+      ]},
+      { date:'2026-03-25', lbl:'Wed 25 Mar', items:[
+        {id:'s_exam_cf',tag:'exam',time:'11:45–13:45',lbl:'🎯 CORP FINANCE EXAM',desc:'Exam Hall 1 · Numerical + written response (Sections A–D) · ⚠️ Arrange time off work',exam:true},
+        {id:'s_g3c',tag:'gib',time:'Evening',lbl:'GIB Wk 7 — Final Article Review',desc:'Acemoglu et al. (2002): reversal of fortune. Reinforce the institutions vs geography argument.'},
+      ]},
+      { date:'2026-03-26', lbl:'Thu 26 Mar', items:[
+        {id:'s_g4a',tag:'gib',time:'09:00–12:00',lbl:'GIB — Full Timed Mock Exam',desc:'15 MC (25 min strict) + 1 essay (45 min strict). Mark yourself honestly.'},
+        {id:'s_g4b',tag:'gib',time:'13:00–15:00',lbl:'GIB — Articles Wk 1–5 Review',desc:'Banerjee, Galor, Allen, Milanovic: research question + key finding in 2 sentences each.'},
+      ]},
+      { date:'2026-03-27', lbl:'Fri 27 Mar', items:[
+        {id:'s_g4c',tag:'gib',time:'18:00–19:30',lbl:'GIB — Second Practice Essay',desc:'Different topic than mock, 45 min strict. Clear position? 3 arguments? Article evidence used?'},
+      ]},
+      { date:'2026-03-28', lbl:'Sat 28 Mar', items:[
+        {id:'s_g5a',tag:'gib',time:'09:00–11:00',lbl:'GIB — Chapter Sweep',desc:'Ch 1–4, 6–17: one key concept + one likely exam angle per chapter.'},
+      ]},
+      { date:'2026-03-29', lbl:'Sun 29 Mar', items:[
+        {id:'s_g5b',tag:'gib',time:'09:00–10:30',lbl:'GIB — Summary Cards Only',desc:'No new material. Rehearse essay opening sentence. Stop at 10:30.'},
+      ]},
+    ]},
+
+  { wk:'W4', title:'Week 4 — GIB + Optional Resits', dates:'Mon 30 Mar – Sun 5 Apr',
+    tip:'GIB exam Tuesday. After that, rest and decide honestly whether to prep resits. A tired resit attempt is worse than a well-rested one.',
+    days:[
+      { date:'2026-03-30', lbl:'Mon 30 Mar', items:[
+        {id:'s_g5c',tag:'gib',time:'Morning',lbl:'GIB — Final Light Review',desc:'Notes only. No new material. Visualise opening the exam booklet calmly.'},
+      ]},
+      { date:'2026-03-31', lbl:'Tue 31 Mar', items:[
+        {id:'s_exam_gib',tag:'exam',time:'11:45–13:45',lbl:'🎯 GIB EXAM',desc:'Exam Hall 2 · 15 MC + 1 essay (closed book, 2 hrs) · You\'ve done the work.',exam:true},
+      ]},
+      { date:'2026-04-01', lbl:'Wed 1 Apr', items:[
+        {id:'s_rest',tag:'gib',time:'All day',lbl:'Recovery Day',desc:'Rest. Reflect on how the big 3 went. Decide: is there energy to prep a resit properly?'},
+        {id:'s_pf0',tag:'pf',time:'Evening (optional)',lbl:'PF — Cold Past Exam',desc:'Do the Jan 2025 PF past exam cold — tells you exactly how much work is needed.'},
+      ]},
+      { date:'2026-04-02', lbl:'Thu 2 Apr', items:[
+        {id:'s_pf1',tag:'pf',time:'10:00–12:30',lbl:'PF — Welfare & Externalities',desc:'Edgeworth box, Pareto efficiency, Pigouvian tax, Harberger model, excess burden.'},
+        {id:'s_m1',tag:'micro',time:'13:30–15:30',lbl:'Micro IO — Wk 1–2',desc:'Price discrimination (Ch 5–6), intro to competition (Ch 7–8).'},
+      ]},
+      { date:'2026-04-04', lbl:'Sat 4 Apr', items:[
+        {id:'s_pf2',tag:'pf',time:'10:00–12:30',lbl:'PF — Voting & CBA',desc:'Majority voting, Arrow\'s impossibility, cost-benefit analysis, social welfare criteria.'},
+        {id:'s_m2',tag:'micro',time:'13:30–15:30',lbl:'Micro IO — Wk 3–5',desc:'Cournot/Bertrand (Ch 8), market foreclosure (Ch 12), collusion (Ch 9).'},
+      ]},
+    ]},
+
+  { wk:'W5', title:'Week 5 — Resit Exams', dates:'Mon 6 – Thu 9 Apr',
+    tip:'PF resit Tuesday morning, Micro IO Thursday evening. Keep them cleanly separated.',
+    days:[
+      { date:'2026-04-06', lbl:'Mon 6 Apr', items:[
+        {id:'s_pf3',tag:'pf',time:'Morning',lbl:'PF — Timed Past Exam',desc:'Full Jan 2025 paper under exam conditions.'},
+        {id:'s_m3',tag:'micro',time:'Afternoon',lbl:'Micro IO — Wk 6–7',desc:'Mergers (Ch 11, 13), innovation & platforms (Ch 15).'},
+      ]},
+      { date:'2026-04-07', lbl:'Tue 7 Apr', items:[
+        {id:'s_exam_pf',tag:'exam',time:'08:30–10:30',lbl:'🎯 PUBLIC FINANCE RESIT',desc:'Exam Hall 4 · Open questions · Only sit if prepared!',exam:true},
+        {id:'s_m4',tag:'micro',time:'Afternoon',lbl:'Micro IO — Final Revision',desc:'Game theory, strategic pricing, past exam questions.'},
+      ]},
+      { date:'2026-04-08', lbl:'Wed 8 Apr', items:[
+        {id:'s_m5',tag:'micro',time:'18:00–20:00',lbl:'Micro IO — Timed Past Exam',desc:'Complete past exam under timed conditions. Mark and fix gaps.'},
+      ]},
+      { date:'2026-04-09', lbl:'Thu 9 Apr', items:[
+        {id:'s_exam_micro',tag:'exam',time:'18:15–21:15',lbl:'🎯 MICRO IO RESIT',desc:'Exam Hall 1 · 3-hour exam · Only sit if prepared!',exam:true},
+      ]},
+    ]},
+];
+
+const EXAMS = [
+  {lbl:'Econometrics', date:'2026-03-23', must:true},
+  {lbl:'Corp Finance',  date:'2026-03-25', must:true},
+  {lbl:'GIB',           date:'2026-03-31', must:true},
+  {lbl:'PF Resit',      date:'2026-04-07', must:false},
+  {lbl:'Micro IO',      date:'2026-04-09', must:false},
+];
+
+const TAG_BADGE = {econ:'b-econ',cf:'b-cf',gib:'b-gib',pf:'b-pf',micro:'b-micro',exam:'b-exam',train:'b-train'};
+const TAG_NAME  = {econ:'ECON',cf:'CF',gib:'GIB',pf:'PF',micro:'MICRO IO',exam:'🎯 EXAM',train:'TRAINING'};
+const STAG      = {econ:'st-econ',cf:'st-cf',gib:'st-gib',pf:'st-pf',micro:'st-micro',exam:'st-exam'};
+
+// ═══════════════════════════════════
+// STATE
+// ═══════════════════════════════════
+let S = JSON.parse(localStorage.getItem('trainmax_v2')||'{}');
+function save(){ localStorage.setItem('trainmax_v2', JSON.stringify(S)); }
+function toggle(id){ S[id]=!S[id]; save(); renderAll(); showToast(S[id]?'✓ Done!':'Unmarked'); }
+function toggleCard(id){ S['open_'+id]=!S['open_'+id]; save(); renderAll(); }
+
+// ═══════════════════════════════════
+// STUDY ROLLOVER ENGINE
+// Runs once per session. Computes a virtual schedule:
+// incomplete past sessions cascade forward day by day.
+// Exams are always pinned to their original date.
+// Max items per day = original count + 1.
+// When a day is full, the lowest-priority non-exam item
+// (last in sorted order) is bumped to the next calendar day.
+// ═══════════════════════════════════
+function computeSchedule() {
+  const today = todayISO();
+
+  // Flatten all study items with their original date
+  // Each item: { ...item, origDate, origIdx (position in orig day), origDaySize }
+  let allItems = [];
+  STUDY.forEach(wk => {
+    wk.days.forEach(day => {
+      const sz = day.items.length;
+      day.items.forEach((it, idx) => {
+        allItems.push({ ...it, origDate: day.date, origIdx: idx, origDaySize: sz, movedFrom: null });
+      });
+    });
+  });
+
+  // Build a map: date -> { items[], maxSlots }
+  // maxSlots = original item count on that date + 1
+  // We need to know original counts first
+  const origCounts = {};
+  allItems.forEach(it => {
+    origCounts[it.origDate] = (origCounts[it.origDate] || 0) + 1;
+  });
+
+  // Sort items: exams are pinned (never move), others sorted by origDate then origIdx
+  // We process day by day in chronological order
+  const allDates = [...new Set(allItems.map(i => i.origDate))].sort();
+
+  // Build schedule map: date -> array of items assigned there
+  const schedule = {}; // date -> [{item, missed:false}]
+  allDates.forEach(d => { schedule[d] = []; });
+
+  // Helper: next calendar date string
+  function nextDate(ds) {
+    const d = new Date(ds); d.setDate(d.getDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+
+  // Helper: ensure date exists in schedule
+  function ensureDate(ds) {
+    if (!schedule[ds]) schedule[ds] = [];
+  }
+
+  // Process items in order of origDate, origIdx
+  // Pinned exams go straight to their date, no bumping
+  // Non-exams: place on origDate if not past OR if not done; else roll forward
+
+  // Step 1: place all exams first (they're always fixed)
+  allItems.filter(i => i.exam).forEach(it => {
+    ensureDate(it.origDate);
+    schedule[it.origDate].push({ item: it, pinned: true, missed: false });
+  });
+
+  // Step 2: for non-exam items, if origDate is in the past AND not done → mark as missed, assign to next available slot
+  // If origDate is today or future → place normally
+  const nonExam = allItems.filter(i => !i.exam).sort((a,b) => {
+    if (a.origDate < b.origDate) return -1;
+    if (a.origDate > b.origDate) return 1;
+    return a.origIdx - b.origIdx;
+  });
+
+  nonExam.forEach(it => {
+    const isPast = it.origDate < today;
+    const isDone = !!S[it.id];
+
+    if (isDone) {
+      // Done items always show on their original date (or wherever they ended up — we mark as done)
+      ensureDate(it.origDate);
+      schedule[it.origDate].push({ item: it, pinned: false, missed: false, done: true });
+      return;
+    }
+
+    if (!isPast) {
+      // Future/today: place normally, subject to crowding
+      ensureDate(it.origDate);
+      schedule[it.origDate].push({ item: it, pinned: false, missed: false });
+      return;
+    }
+
+    // Past and NOT done → missed. Place a "missed" marker on original date.
+    // Also queue the item to be placed on today or next available slot.
+    ensureDate(it.origDate);
+    schedule[it.origDate].push({ item: it, pinned: false, missed: true });
+    // The item needs to be rescheduled — add to a pending list
+    it._needsReschedule = true;
+  });
+
+  // Step 3: resolve crowding for future/today slots, and insert rescheduled items
+  // We do this by rebuilding the schedule for today-onward slots using a queue approach
+
+  // Collect items that need to be placed on today or later
+  let toPlace = [];
+  // Items originally on today/future that aren't done or exams
+  nonExam.forEach(it => {
+    if (!it.exam && !S[it.id] && it.origDate >= today && !it._needsReschedule) {
+      toPlace.push({ item: it, preferDate: it.origDate, movedFrom: null });
+    }
+    if (it._needsReschedule) {
+      toPlace.push({ item: it, preferDate: today, movedFrom: it.origDate });
+    }
+  });
+
+  // Sort toPlace by preferDate then origIdx
+  toPlace.sort((a,b) => {
+    if (a.preferDate < b.preferDate) return -1;
+    if (a.preferDate > b.preferDate) return 1;
+    return a.item.origIdx - b.item.origIdx;
+  });
+
+  // Remove the "normal" placements we did above for today/future — we'll redo them with crowding logic
+  Object.keys(schedule).forEach(d => {
+    if (d >= today) {
+      schedule[d] = schedule[d].filter(s => s.pinned || s.done);
+    }
+  });
+
+  // Now place each item in toPlace using crowding rules
+  function getMaxSlots(ds) {
+    return (origCounts[ds] || 0) + 1;
+  }
+  function getNonPinnedNonDone(ds) {
+    return (schedule[ds]||[]).filter(s => !s.pinned && !s.done);
+  }
+
+  toPlace.forEach(({item, preferDate, movedFrom}) => {
+    let targetDate = preferDate;
+    const MAX_ITER = 60; let iter = 0;
+    while (iter++ < MAX_ITER) {
+      ensureDate(targetDate);
+      const slots = getNonPinnedNonDone(targetDate);
+      const max = getMaxSlots(targetDate);
+      if (slots.length < max) {
+        // There's room — place here
+        schedule[targetDate].push({ item, pinned: false, missed: false, movedFrom });
+        break;
+      } else {
+        // Full. Find the lowest-priority item (last non-exam, non-done, non-pinned)
+        // That item gets bumped to next day; our item takes its place
+        const bumpable = slots.filter(s => !s.pinned && !s.done && !s.item.exam);
+        if (bumpable.length === 0) {
+          // Can't bump anything (all pinned/done) — move to next day
+          targetDate = nextDate(targetDate);
+          continue;
+        }
+        // Lowest priority = last in the array (furthest from its orig position, or just last)
+        const bumpEntry = bumpable[bumpable.length - 1];
+        // Remove it
+        const idx = schedule[targetDate].indexOf(bumpEntry);
+        schedule[targetDate].splice(idx, 1);
+        // Place our item here
+        schedule[targetDate].push({ item, pinned: false, missed: false, movedFrom });
+        // Re-queue the bumped item to next day
+        const nd = nextDate(targetDate);
+        ensureDate(nd);
+        toPlace.push({ item: bumpEntry.item, preferDate: nd, movedFrom: bumpEntry.movedFrom || bumpEntry.item.origDate });
+        break;
+      }
+    }
+  });
+
+  return schedule;
+}
+
+
+// ═══════════════════════════════════
+// TAB SWITCHING
+// ═══════════════════════════════════
+let tab = 'home';
+function switchTab(t){
+  tab = t;
+  ['home','training','study'].forEach(n=>{
+    document.getElementById('tb-'+n).classList.toggle('active', n===t);
+    document.getElementById('view-'+n).classList.toggle('active', n===t);
+  });
+  document.getElementById('chat-fab').style.display = t==='home'?'none':'flex';
+  renderAll();
+}
+
+// ═══════════════════════════════════
+// UTILS
+// ═══════════════════════════════════
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function daysUntil(ds){ const a=new Date();a.setHours(0,0,0,0);const b=new Date(ds);b.setHours(0,0,0,0);return Math.ceil((b-a)/864e5); }
+function pct(d,t){ return t?Math.round(d/t*100)+'%':'0%'; }
+function circ(d,t){ const c=2*Math.PI*14; return {c, off:c-(d/t)*c}; }
+function greeting(){const h=new Date().getHours();return h<12?'Good morning.':h<18?'Good afternoon.':'Good evening.';}
+function fmtDate(ds){ return new Date(ds).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); }
+
+// date lookup for training week
+const TRAIN_START = new Date('2026-03-10'); TRAIN_START.setHours(0,0,0,0);
+function currentTrainWk(){ const n=new Date();n.setHours(0,0,0,0);return Math.max(1,Math.min(12,Math.floor((n-TRAIN_START)/6048e5)+1)); }
+
+// Which session index to show today (0=first, 1=second, 2=third) based on day within the week
+function todayTrainSessionIdx(){
+  const n=new Date(); n.setHours(0,0,0,0);
+  const cwk=currentTrainWk();
+  const wkStart=new Date(TRAIN_START); wkStart.setDate(wkStart.getDate()+(cwk-1)*7);
+  const dayInWk=Math.floor((n-wkStart)/864e5);
+  return Math.max(0,Math.min(2,dayInWk));
+}
+
+// ═══════════════════════════════════
+// RENDER HOME
+// ═══════════════════════════════════
+function renderHome(){
+  const today = todayISO();
+  document.getElementById('greeting-h').textContent = greeting();
+
+  // countdowns
+  const row = document.getElementById('countdown-row');
+  row.innerHTML = '';
+  EXAMS.forEach(ex=>{
+    const d=daysUntil(ex.date), past=d<0;
+    row.innerHTML += `<div class="exam-chip ${past?'past':ex.must?'must':'opt'}">
+      <div class="chip-days">${past?'DONE':d===0?'TODAY':d+'d'}</div>
+      <div class="chip-name">${ex.lbl}</div>
+      <div class="chip-date">${ex.date.slice(5).replace('-','/')}</div>
+    </div>`;
+  });
+
+  const dn = new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short'});
+  document.getElementById('today-lbl').textContent = dn;
+
+  let items = [];
+
+  // ── TRAINING: today's assigned session by day-index in week ──
+  const cwk = currentTrainWk();
+  const tw = TRAIN.flatMap(p=>p.weeks).find(w=>w.wk===cwk);
+  if(tw){
+    const s = tw.sessions[todayTrainSessionIdx()];
+    if(s) items.push({id:s.id, tag:'train', time:'', lbl:s.lbl, desc:s.desc, viewType:'train', movedFrom:null});
+  }
+
+  // ── STUDY: use computed rollover schedule ──
+  const schedule = computeSchedule();
+  const todaySlots = schedule[today] || [];
+  todaySlots.filter(s => !s.missed).forEach(slot => {
+    items.push({ ...slot.item, viewType: slot.item.exam?'exam':'study', movedFrom: slot.movedFrom });
+  });
+
+  const list = document.getElementById('today-list');
+  if(!items.length){
+    list.innerHTML = `<div class="today-empty"><p>Nothing scheduled for today.<br>Check Training or Study tabs, or enjoy the rest day! 🎉</p></div>`;
+  } else {
+    list.innerHTML = items.map(it=>`
+      <div class="today-item c-${it.tag} ${S[it.id]?'is-done':''}" onclick="toggle('${it.id}')">
+        <div class="t-check"><span class="t-tick">✓</span></div>
+        <div class="t-body">
+          <div class="t-row1">
+            <span class="badge ${TAG_BADGE[it.tag]||'b-gib'}">${TAG_NAME[it.tag]||it.tag}</span>
+            ${it.time?`<span class="t-time">${it.time}</span>`:''}
+          </div>
+          ${it.movedFrom?`<div class="moved-note">↩ moved from ${fmtDate(it.movedFrom)}</div>`:''}
+          <div class="t-lbl">${it.lbl}</div>
+          <div class="t-desc">${it.desc}</div>
+        </div>
+      </div>`).join('');
+  }
+
+  const done = items.filter(i=>S[i.id]).length;
+  document.getElementById('top-pill').innerHTML = `<b>${done}</b>/<b>${items.length}</b> today`;
+}
+// ═══════════════════════════════════
+// RENDER TRAINING
+// ═══════════════════════════════════
+function renderTraining(){
+  const area = document.getElementById('train-area');
+  area.innerHTML = '';
+  const stats = {hyrox:[0,0],run:[0,0],taper:[0,0]};
+
+  TRAIN.forEach(phase=>{
+    const phEl = document.createElement('div');
+    phEl.className = 'phase-hdr'; phEl.id = 'ph-'+phase.phase;
+    phEl.innerHTML = `<div class="phase-pill pp-${phase.phase}">${phase.phase==='hyrox'?'🏋️ HYROX':phase.phase==='run'?'🏃 HM BUILD':'🏁 TAPER'}</div><div class="phase-name">${phase.name}</div>`;
+    area.appendChild(phEl);
+
+    phase.weeks.forEach(wk=>{
+      const d=wk.sessions.filter(s=>S[s.id]).length, t=wk.sessions.length;
+      stats[phase.phase][0]+=d; stats[phase.phase][1]+=t;
+      const {c,off}=circ(d,t);
+      const open = !!S['open_tw'+wk.wk];
+      const card = document.createElement('div');
+      card.id = 'tw'+wk.wk;
+      card.className = `week-card wc-${phase.phase}${d===t?' all-done':''}${open?' open':''}`;
+      card.innerHTML = `
+        <div class="week-hdr" onclick="toggleCard('tw${wk.wk}')">
+          <div class="wh-left">
+            <div class="wk-num">${String(wk.wk).padStart(2,'0')}</div>
+            <div class="wk-meta"><div class="wk-title">${wk.title}</div><div class="wk-dates">${wk.dates}</div></div>
+          </div>
+          <div class="wh-right">
+            <div class="ring-wrap"><svg viewBox="0 0 36 36"><circle class="r-bg" cx="18" cy="18" r="14"/><circle class="r-fill" cx="18" cy="18" r="14" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg><div class="ring-ct">${d}/${t}</div></div>
+            <div class="chevron">⌄</div>
+          </div>
+        </div>
+        <div class="sessions-body">
+          ${wk.sessions.map(s=>`
+            <div class="sess-item${S[s.id]?' done':''}${s.race?' is-race':''}" onclick="toggle('${s.id}')">
+              <div class="s-check"><span class="s-tick">✓</span></div>
+              <div class="s-body"><div class="s-lbl">${s.lbl}</div><div class="s-desc">${s.desc}</div></div>
+            </div>`).join('')}
+          <div class="week-tip">${wk.tip}</div>
+        </div>`;
+      area.appendChild(card);
+    });
+  });
+
+  ['hyrox','run','taper'].forEach(p=>{
+    const[d,t]=stats[p];
+    document.getElementById('st-'+p).textContent=pct(d,t);
+  });
+}
+
+// ═══════════════════════════════════
+// RENDER STUDY — uses computeSchedule() to show rollover state
+// ═══════════════════════════════════
+function renderStudy(){
+  const area = document.getElementById('study-area');
+  area.innerHTML = '';
+  const stats = {econ:[0,0],cf:[0,0],gib:[0,0]};
+  const today = todayISO();
+  const schedule = computeSchedule();
+
+  // Build a lookup: itemId -> slot (so we can find if an item was moved TO somewhere)
+  const movedToMap = {}; // itemId -> date it was moved to
+  Object.entries(schedule).forEach(([date, slots]) => {
+    slots.forEach(slot => {
+      if (slot.movedFrom && !slot.missed) {
+        movedToMap[slot.item.id] = date;
+      }
+    });
+  });
+
+  STUDY.forEach(wk=>{
+    const allItems = wk.days.flatMap(d=>d.items);
+    const d=allItems.filter(i=>S[i.id]).length, t=allItems.length;
+    ['econ','cf','gib'].forEach(c=>{
+      const ci=allItems.filter(i=>i.tag===c);
+      stats[c][0]+=ci.filter(i=>S[i.id]).length;
+      stats[c][1]+=ci.length;
+    });
+    const {c,off}=circ(d,t);
+    const open = !!S['open_sw'+wk.wk];
+    const card = document.createElement('div');
+    card.id = 'sw'+wk.wk;
+    card.className = `week-card wc-study${d===t?' all-done':''}${open?' open':''}`;
+
+    // For each day, collect: original items (with missed/moved status) + any rolled-in items
+    const daysHTML = wk.days.map(day=>{
+      // Original items on this day
+      const origSlots = (schedule[day.date]||[]);
+      // Items originally from this day but missed (show as missed marker)
+      const missedItems = origSlots.filter(s => s.missed);
+      // Items shown on this day (not missed)
+      const shownItems = origSlots.filter(s => !s.missed);
+
+      const rows = [];
+
+      // Show missed items first (greyed out, no checkbox interaction)
+      missedItems.forEach(slot => {
+        const it = slot.item;
+        const movedTo = movedToMap[it.id];
+        rows.push(`
+          <div class="sess-item missed-item">
+            <div class="s-check" style="opacity:.3;cursor:default"></div>
+            <div class="s-body">
+              <div class="s-top">
+                <span class="s-tag ${STAG[it.tag]||'st-gib'}">${TAG_NAME[it.tag]||it.tag}</span>
+                <span class="missed-badge">MISSED</span>
+                ${movedTo?`<span class="moved-badge">→ ${fmtDate(movedTo)}</span>`:''}
+              </div>
+              <div class="s-lbl" style="opacity:.5">${it.lbl}</div>
+            </div>
+          </div>`);
+      });
+
+      // Show active items on this day
+      shownItems.forEach(slot => {
+        const it = slot.item;
+        const isRolledIn = !!slot.movedFrom;
+        rows.push(`
+          <div class="sess-item${S[it.id]?' done':''}${it.exam?' is-exam':''}" onclick="toggle('${it.id}')">
+            <div class="s-check"><span class="s-tick">✓</span></div>
+            <div class="s-body">
+              <div class="s-top">
+                <span class="s-tag ${STAG[it.tag]||'st-gib'}">${TAG_NAME[it.tag]||it.tag}</span>
+                <span class="s-time">${it.time||''}</span>
+                ${isRolledIn?`<span class="moved-in-badge">↩ from ${fmtDate(slot.movedFrom)}</span>`:''}
+              </div>
+              <div class="s-lbl">${it.lbl}</div>
+              <div class="s-desc">${it.desc}</div>
+            </div>
+          </div>`);
+      });
+
+      if(!rows.length) return '';
+      return `<div class="day-sep">${day.lbl}</div>${rows.join('')}`;
+    }).join('');
+
+    // Also show any items that rolled INTO this week but weren't originally here
+    // (items from past weeks that ended up on a date in this week's range)
+    const wkDates = new Set(wk.days.map(d=>d.date));
+    const origIds = new Set(allItems.map(i=>i.id));
+    let extraHTML = '';
+    Object.entries(schedule).forEach(([date, slots]) => {
+      if (!wkDates.has(date)) return;
+      slots.forEach(slot => {
+        if (!slot.missed && !origIds.has(slot.item.id) && slot.movedFrom) {
+          // This item rolled in from a different week
+          const it = slot.item;
+          extraHTML += `
+            <div class="day-sep">${fmtDate(date)} <span style="font-size:.55rem;color:var(--amber)">(ROLLED IN)</span></div>
+            <div class="sess-item${S[it.id]?' done':''}" onclick="toggle('${it.id}')">
+              <div class="s-check"><span class="s-tick">✓</span></div>
+              <div class="s-body">
+                <div class="s-top">
+                  <span class="s-tag ${STAG[it.tag]||'st-gib'}">${TAG_NAME[it.tag]||it.tag}</span>
+                  <span class="moved-in-badge">↩ from ${fmtDate(slot.movedFrom)}</span>
+                </div>
+                <div class="s-lbl">${it.lbl}</div>
+                <div class="s-desc">${it.desc}</div>
+              </div>
+            </div>`;
+        }
+      });
+    });
+
+    card.innerHTML = `
+      <div class="week-hdr" onclick="toggleCard('sw${wk.wk}')">
+        <div class="wh-left">
+          <div class="wk-num">${wk.wk}</div>
+          <div class="wk-meta"><div class="wk-title">${wk.title}</div><div class="wk-dates">${wk.dates}</div></div>
+        </div>
+        <div class="wh-right">
+          <div class="ring-wrap"><svg viewBox="0 0 36 36"><circle class="r-bg" cx="18" cy="18" r="14"/><circle class="r-fill" cx="18" cy="18" r="14" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg><div class="ring-ct">${d}/${t}</div></div>
+          <div class="chevron">⌄</div>
+        </div>
+      </div>
+      <div class="sessions-body">${daysHTML}${extraHTML}<div class="week-tip">${wk.tip}</div></div>`;
+    area.appendChild(card);
+  });
+
+  ['econ','cf','gib'].forEach(c=>{
+    const[d,t]=stats[c];
+    document.getElementById('st-'+c).textContent=pct(d,t);
+  });
+}
+function jumpPhase(p){
+  document.querySelectorAll('.phase-tab').forEach(b=>{
+    b.className='phase-tab'+(b.dataset.p===p?' a-'+p:'');
+  });
+  document.getElementById('ph-'+p)?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function renderAll(){
+  if(tab==='home')     renderHome();
+  if(tab==='training') renderTraining();
+  if(tab==='study')    renderStudy();
+}
+
+// ── AUTO-OPEN current week ──
+(function(){
+  const cwk = currentTrainWk();
+  if(!S['open_tw'+cwk]){ S['open_tw'+cwk]=true; }
+  const today = todayISO();
+  STUDY.forEach(w=>{
+    if(w.days.some(d=>d.date===today)){ if(!S['open_sw'+w.wk]) S['open_sw'+w.wk]=true; }
+  });
+  save();
+})();
+
+// ── TOAST ──
+let _tt;
+function showToast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),1800);}
+
+// ── AI CHAT ──
+let chatHist=[], chatBusy=false;
+function openChat(){document.getElementById('chat-panel').classList.add('open');}
+function closeChat(){document.getElementById('chat-panel').classList.remove('open');}
+function appendMsg(role,txt){const d=document.createElement('div');d.className='chat-msg '+role;d.textContent=txt;document.getElementById('chat-msgs').appendChild(d);document.getElementById('chat-msgs').scrollTop=9999;return d;}
+function useSugg(btn){document.getElementById('chat-in').value=btn.textContent;document.getElementById('chat-suggs').style.display='none';sendChat();}
+async function sendChat(){
+  const inp=document.getElementById('chat-in');
+  const txt=inp.value.trim();
+  if(!txt||chatBusy)return;
+  appendMsg('user',txt);chatHist.push({role:'user',content:txt});inp.value='';
+  chatBusy=true;document.getElementById('chat-btn').disabled=true;
+  const a=appendMsg('assistant','');a.classList.add('streaming');
+  try{
+    const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHist})});
+    if(!r.ok)throw 0;
+    const reader=r.body.getReader(),dec=new TextDecoder();let full='';
+    while(true){const{done,value}=await reader.read();if(done)break;full+=dec.decode(value,{stream:true});a.textContent=full;document.getElementById('chat-msgs').scrollTop=9999;}
+    chatHist.push({role:'assistant',content:full});
+  }catch{a.textContent='Sorry, something went wrong. Try again.';}
+  finally{a.classList.remove('streaming');chatBusy=false;document.getElementById('chat-btn').disabled=false;}
+}
+
+// ── PWA INSTALL ──
+let _dp;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_dp=e;document.getElementById('install-banner').style.display='flex';});
+document.getElementById('install-btn').onclick=async()=>{if(!_dp)return;_dp.prompt();await _dp.userChoice;_dp=null;document.getElementById('install-banner').style.display='none';};
+document.getElementById('dismiss-install').onclick=()=>{document.getElementById('install-banner').style.display='none';};
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!navigator.standalone&&!localStorage.getItem('tm_ios')){localStorage.setItem('tm_ios','1');setTimeout(()=>showToast('📲 Share → Add to Home Screen'),1200);}
+
+// hide chat fab on home tab initially
+document.getElementById('chat-fab').style.display='none';
+
+renderAll();
+</script>
+<script>
+// PWA manifest
+const _m={name:"TrainMax",short_name:"TrainMax",start_url:"./",display:"standalone",background_color:"#0a0a0f",theme_color:"#0a0a0f",icons:[{src:"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' fill='%230a0a0f'/%3E%3Ctext x='96' y='130' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='72' fill='%2300e5a0'%3ETM%3C/text%3E%3C/svg%3E",sizes:"192x192",type:"image/svg+xml"}]};
+const _l=document.createElement('link');_l.rel='manifest';_l.href=URL.createObjectURL(new Blob([JSON.stringify(_m)],{type:'application/json'}));document.head.appendChild(_l);
+</script>
+</body>
+</html>
